@@ -142,11 +142,12 @@ settings apply to all views:
 | INI key | Default | Range |
 |---|---:|---:|
 | calibration.active_residual_limit_dps | 0.15 deg/s | 0..2 deg/s |
-| calibration.active_time_constant_s | 8 s | 1..30 s |
+| calibration.active_time_constant_s | 8 s | 0.5..30 s, in 0.25 s steps |
 | calibration.manual_reference_limit_dps | 0.5 deg/s | 0..2 deg/s |
 
-The first two settings apply during active gyro use in Anytime mode. The
-reference range applies in either automatic mode when a manual reference
+The first two settings apply during active gyro use in Anytime mode. Shorter
+time constants speed up correction once at least one second of stillness has
+been accepted. The reference range applies in either automatic mode when a manual reference
 exists. Raising either limit can let automatic calibration absorb very slow
 intentional turns. The stillness and measurement checks still apply, and
 automatic refinements never replace the manual measurement on disk.

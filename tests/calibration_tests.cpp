@@ -111,6 +111,23 @@ int main()try{
         }
     }
     {
+        const auto first_correction=[&](double time_constant){
+            Fixture f;
+            f.device(1,0);
+            CHECK(gl_setting_set(f.c,"calibration.automatic",GL_CAL_ANYTIME)==GL_OK);
+            CHECK(gl_setting_set(f.c,"calibration.active_time_constant_s",time_constant)==GL_OK);
+            f.tick({10,0,0}); // Start with an empty stillness window.
+            for(int i=0;i<249;++i)f.tick({.1f,0,0});
+            CHECK(f.diagnostics().stationary);
+            near(f.diagnostics().bias.x,0,1e-8);
+            for(int i=0;i<4;++i)f.tick({.1f,0,0});
+            return f.diagnostics().bias.x;
+        };
+        const auto one_second=first_correction(1);
+        CHECK(one_second>0);
+        CHECK(first_correction(.5)>one_second);
+    }
+    {
         // Relaxing the reference range still leaves the saved manual offset intact.
         Fixture f;
         const auto reference_ini=root/"reference-range.ini";
@@ -131,7 +148,7 @@ int main()try{
         const auto options=root/"options.ini";
         const char* keys[]={"calibration.active_residual_limit_dps","calibration.active_time_constant_s",
                             "calibration.manual_reference_limit_dps"};
-        const double defaults[]={.15,8,.5},custom[]={.25,2,.75};
+        const double defaults[]={.15,8,.5},custom[]={.25,.75,.75};
         Fixture f;
         const auto check_values=[&](gl_context* c,const double* expected){
             for(int i=0;i<3;++i){
@@ -141,6 +158,11 @@ int main()try{
             }
         };
         check_values(f.c,defaults);
+        CHECK(gl_setting_set(f.c,keys[1],.49)==GL_INVALID);
+        CHECK(gl_setting_set(f.c,keys[1],.5)==GL_OK);
+        double applied{};
+        CHECK(gl_setting_get(f.c,keys[1],&applied)==GL_OK);
+        near(applied,.5);
         for(int i=0;i<3;++i)CHECK(gl_setting_set(f.c,keys[i],custom[i])==GL_OK);
         CHECK(gl_save_settings(f.c,options.string().c_str())==GL_OK);
         Fixture loaded;
@@ -151,7 +173,7 @@ int main()try{
         check_values(loaded.c,defaults);
         CHECK(gl_apply_recommended_settings(loaded.c)==GL_OK);
         check_values(loaded.c,custom);
-        write(bad,"schema=0.2.0\ncalibration.active_residual_limit_dps=0.5\ncalibration.active_time_constant_s=0\n");
+        write(bad,"schema=0.2.0\ncalibration.active_residual_limit_dps=0.5\ncalibration.active_time_constant_s=0.49\n");
         CHECK(gl_load_settings(loaded.c,bad.string().c_str())==GL_INVALID);
         check_values(loaded.c,custom);
     }
