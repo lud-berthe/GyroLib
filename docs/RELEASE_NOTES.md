@@ -2,6 +2,17 @@
 
 [Documentation](INDEX.md) / Maintenance
 
+## 1.4.1 — 5 December 2026
+
+Active Calibration Time now accepts 0.50 to 30 seconds in steps of 0.25 seconds.
+The default is 8 seconds, and automatic correction still requires at least one
+second of accepted stillness. To adjust it, select **Any time** and open the
+three-dot menu beside **Automatic calibration**. [Issue #3](https://github.com/lud-berthe/GyroLib/issues/3)
+
+Replacing the DLL preserves ABI 1 and INI schema 0.2.0. Keep your existing
+configuration when upgrading. If you downgrade to 1.4.0 after saving a value
+below 1 second, restore the old INI or set the value to at least 1 second first.
+
 ## 1.4.0 — 21 November 2026
 
 - Automatic calibration now lets you tune the active residual limit, the time

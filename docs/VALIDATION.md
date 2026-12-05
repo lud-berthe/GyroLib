@@ -8,6 +8,13 @@ new game's hook correctness or input-to-photon latency.
 
 ## Latest SDK results
 
+Release **1.4.1**, 5 December 2026: Windows x64 Release binaries pass
+**57/57** bundled DLL, **57/57** full static and **24/24** core static tests,
+plus **28/28** checks against relocated SDKs and the installed demo smoke test.
+At an active time constant of 0.50 seconds, the first correction still requires
+one second of accepted stillness and is stronger than at 1.00 second. Tests also
+verify that 0.75 seconds survives an INI roundtrip and that 0.49 is rejected.
+
 Release **1.4.0**, 21 November 2026: Windows x64 Release binaries pass
 **57/57** bundled-DLL, **57/57** full-static and **24/24** core-static tests.
 Fresh, relocated SDKs pass **28/28** independent C/C++, DX12 and public API
