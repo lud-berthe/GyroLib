@@ -4,7 +4,7 @@
 #include <cstring>
 
 namespace gyrolib_sdl_detail {
-// Optional output-only backend. Packet layout: SDL release-3.4.16
+// Optional output-only backend. Packet layout: SDL release-3.4.22
 // steam/controller_structs.h, MsgHapticPulse. Right-pad selector 0 is verified
 // by Linux hid-steam.c steam_haptic_pulse (legacy L/R swap). This is an output
 // report, NEVER a feature report. No mappings, firmware or controller settings.
