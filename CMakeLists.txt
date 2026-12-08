@@ -93,6 +93,12 @@ set(gl_install_bundled_sdl OFF)
 set(gl_sdl_install_dir "third_party/SDL3")
 if(GL_BUILD_SDL)
     if(GL_USE_BUNDLED_SDL AND WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+        # A build directory configured before a bundled SDL update still caches the old
+        # package's path, or NOTFOUND once that failed. An external SDL3_DIR is kept.
+        string(FIND "${SDL3_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/third_party/SDL/SDL3-" gl_bundled_sdl_prefix)
+        if(SDL3_DIR MATCHES "-NOTFOUND$" OR (gl_bundled_sdl_prefix EQUAL 0 AND SDL3_DIR MATCHES "-gyrolib/cmake$"))
+            unset(SDL3_DIR CACHE)
+        endif()
         set(SDL3_DIR "${gl_vendored_sdl_dir}/cmake" CACHE PATH "SDL3 package path")
     endif()
     find_package(SDL3 3.2 CONFIG REQUIRED)
