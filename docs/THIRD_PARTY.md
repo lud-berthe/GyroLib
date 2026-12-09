@@ -14,12 +14,12 @@ remove these obligations.
 
 Embedding SDL inside `gyrolib.dll` is still redistribution. SDL's
 [licensing FAQ](https://wiki.libsdl.org/SDL3/FAQLicensing) covers static/shared and
-commercial use. The [exact version's license](https://github.com/libsdl-org/SDL/blob/release-3.4.16/LICENSE.txt)
+commercial use. The [exact version's license](https://github.com/libsdl-org/SDL/blob/release-3.4.22/LICENSE.txt)
 requires accurate origin, marking altered source versions and retaining the notice
 in source distributions. This project also includes it with binary packages.
 
-HIDAPI [offers alternative licenses](https://raw.githubusercontent.com/libsdl-org/SDL/release-3.4.16/src/hidapi/LICENSE.txt).
-This distribution retains its [BSD-style notice](https://raw.githubusercontent.com/libsdl-org/SDL/release-3.4.16/src/hidapi/LICENSE-bsd.txt).
+HIDAPI [offers alternative licenses](https://raw.githubusercontent.com/libsdl-org/SDL/release-3.4.22/src/hidapi/LICENSE.txt).
+This distribution retains its [BSD-style notice](https://raw.githubusercontent.com/libsdl-org/SDL/release-3.4.22/src/hidapi/LICENSE-bsd.txt).
 MIT-covered components keep their corresponding copyright/license text even when
 compiled into a DLL or executable.
 
@@ -38,8 +38,8 @@ is not permission to redistribute arbitrary proprietary game or Steam components
 |---|---|---|
 | GamepadMotionHelpers | v10, Julian “Jibb” Smart | `third_party/GamepadMotion.LICENSE` (MIT) |
 | Gravity initialization extension | GyroLib extension | `third_party/patches/GamepadMotion-gravity-initialization.patch`, root MIT |
-| SDL | Altered Windows x64 3.4.16 build with touchpad backport, physical-origin properties and optional window mouse filter | `third_party/SDL/LICENSE.txt` (zlib), changes in `third_party/patches` |
-| HIDAPI in SDL | Vendored with release-3.4.16 | `third_party/SDL/HIDAPI-LICENSE.txt` (BSD-style alternative) |
+| SDL | Altered Windows x64 3.4.22 build with touchpad backport, physical-origin properties and optional window mouse filter | `third_party/SDL/LICENSE.txt` (zlib), changes in `third_party/patches` |
+| HIDAPI in SDL | Vendored with release-3.4.22 | `third_party/SDL/HIDAPI-LICENSE.txt` (BSD-style alternative) |
 | Dear ImGui | 1.92.9b, core and SDL3/SDL renderer/DX12 backends | `third_party/imgui/LICENSE.txt` (MIT) |
 | Embedded fonts / stb | ProggyClean, ProggyForever, stb | `third_party/imgui/FONTS-LICENSE.txt`, `STB-LICENSE.txt` |
 | Localization | GyroLib catalogs for English, French, German, Spanish, Italian and Portuguese | Root MIT |
@@ -75,7 +75,7 @@ them under `share/doc/GyroLib/sdl-changes`. SDKs built with vendored SDL also ca
 its development package and notices under `third_party/SDL3`.
 
 The optional right-pad feedback code independently implements one output report
-from SDL's [MsgHapticPulse layout](https://github.com/libsdl-org/SDL/blob/release-3.4.16/src/joystick/hidapi/steam/controller_structs.h)
+from SDL's [MsgHapticPulse layout](https://github.com/libsdl-org/SDL/blob/release-3.4.22/src/joystick/hidapi/steam/controller_structs.h)
 and the Linux driver's [pulse selector convention](https://github.com/torvalds/linux/blob/0a80b4e8ec6a6e40937c7abdf8fb2ebe6cc7c1e5/drivers/hid/hid-steam.c).
 No Linux driver implementation is copied or linked; it includes no feature-report
 or input-decoder implementation.

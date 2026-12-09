@@ -1,6 +1,6 @@
 # Altered SDL dependency for physical control metadata
 
-The default x64 dependency is the altered `SDL3-3.4.16-gyrolib` package. It retains
+The default x64 dependency is the altered `SDL3-3.4.22-gyrolib` package. It retains
 SDL's zlib license (`LICENSE.txt`) and vendored HIDAPI notices; it is **not an
 unmodified SDL binary**. Only this development package is retained; the original
 SDL source archive is fetched and verified when reconstructing it.
@@ -11,7 +11,7 @@ it automatically; Core-only consumers do not discover SDL. Builds that use an
 external SDL development package retain that external dependency.
 
 Rebuild with `tools/build_sdl.ps1`. That script verifies the official source
-archive SHA256 `7322236CD12090C3EB40B9728BE4D49C76F66AD17D04369584D4ECAD5CF77C68`,
+archive SHA256 `60311D7EB782BA4DB8DCF29C01C25E04071973A464A31DD96016DCDBE3EC9427`,
 then applies the retained patches in order:
 
 1. SDL's upstream [touchpad correction](https://github.com/libsdl-org/SDL/commit/74a746281f2208e07a7680560fcb7ec57565228e),

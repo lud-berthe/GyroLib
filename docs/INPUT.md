@@ -389,8 +389,8 @@ Steam profiles or globally suppress mouse/stick inputs.
 ## Source references
 
 - [SDL sensor API](https://wiki.libsdl.org/SDL3/SDL_GetGamepadSensorData)
-- [SDL 3.4.16 gamepad mappings](https://github.com/libsdl-org/SDL/blob/release-3.4.16/src/joystick/SDL_gamepad.c)
-  and [Triton driver](https://github.com/libsdl-org/SDL/blob/release-3.4.16/src/joystick/hidapi/SDL_hidapi_steam_triton.c)
+- [SDL 3.4.22 gamepad mappings](https://github.com/libsdl-org/SDL/blob/release-3.4.22/src/joystick/SDL_gamepad.c)
+  and [Triton driver](https://github.com/libsdl-org/SDL/blob/release-3.4.22/src/joystick/hidapi/SDL_hidapi_steam_triton.c)
 - [Steam action origins](https://partner.steamgames.com/doc/api/ISteamInput#GetActionOriginFromXboxOrigin)
 - [Desktop-shell launch guidance](https://devblogs.microsoft.com/oldnewthing/20131118-00/?p=2643)
 
