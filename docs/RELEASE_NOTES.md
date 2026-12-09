@@ -2,6 +2,24 @@
 
 [Documentation](INDEX.md) / Maintenance
 
+## 1.4.2 — 9 December 2026
+
+- The bundled SDL now exposes stick touch and grip sensors on the 2026 Steam
+  Controller, along with support for optional right-pad feedback. The 2015
+  Steam Controller gets left and right touchpad contacts and coordinates.
+  Earlier builds silently skipped three Steam Controller patches.
+  [Issue #4](https://github.com/lud-berthe/GyroLib/issues/4)
+- Updated SDL from 3.4.16 to 3.4.22. The build script now applies the patches
+  inside a GyroLib checkout, and a regression test checks the bundled DLL.
+  Existing CMake builds pick up the new package automatically, including
+  after a failed lookup. Explicit external SDL paths are preserved.
+
+Close the game and replace `gyrolib.dll`. Keep your existing `gyrolib.ini` and
+license notices. This update retains ABI 1 and INI schema 0.2.0.
+
+Thanks to [gfgerard](https://github.com/gfgerard) for the fixes in
+[PR #5](https://github.com/lud-berthe/GyroLib/pull/5).
+
 ## 1.4.1 — 5 December 2026
 
 Active Calibration Time now accepts 0.50 to 30 seconds in steps of 0.25 seconds.

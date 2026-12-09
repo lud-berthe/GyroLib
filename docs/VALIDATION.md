@@ -8,6 +8,17 @@ new game's hook correctness or input-to-photon latency.
 
 ## Latest SDK results
 
+Release **1.4.2**, 9 December 2026, passed **58/58** bundled DLL, **58/58**
+full static and **24/24** core static tests on Windows x64 Release. The three
+relocated SDKs passed **28/28** independent checks. The installed demo also
+passed its smoke test.
+
+The bundled SDL regression test detects missing Steam Controller metadata in
+the 1.4.1 DLL and passes with 3.4.22. The SDL binary embedded in `gyrolib.dll`
+matches the SDK copy byte for byte. CMake upgrade checks covered the previous
+bundled path, a failed lookup and a custom external SDL path. Physical testing
+of the 1.4.2 binaries on both Steam Controller models is still pending.
+
 Release **1.4.1**, 5 December 2026: Windows x64 Release binaries pass
 **57/57** bundled DLL, **57/57** full static and **24/24** core static tests,
 plus **28/28** checks against relocated SDKs and the installed demo smoke test.
