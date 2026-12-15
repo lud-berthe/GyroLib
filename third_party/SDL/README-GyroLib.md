@@ -33,6 +33,11 @@ then applies the retained patches in order:
    movement can be identified before any menu opens. Explicit host mouse
    rectangles are retained; detachment restores SDL's usual center-lock policy.
    The private contract is `gyrolib_mouse.h` (MIT).
+5. SDL's upstream [HID interface number under Wine](https://github.com/libsdl-org/SDL/commit/2784dd35cd6628d80dc80932870b2545574e5226)
+   (SDL 3.6.0, missing from the stable 3.4 branch). Wine older than 11.16 (Proton)
+   reports no USB bus for HID devices, so HIDAPI left their interface number at -1
+   and the Steam Controller (2026) driver rejected its wireless puck: no gyro under
+   Proton. The number is now read from the device path.
 
 The two physical-origin patches add **descriptive joystick properties**, not packet decoders
 or controller configuration writes. Their helper is `gyrolib_controls.h` (MIT).

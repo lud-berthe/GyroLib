@@ -1,0 +1,34 @@
+From 2784dd35cd6628d80dc80932870b2545574e5226 Mon Sep 17 00:00:00 2001
+From: Sam Lantinga <slouken@libsdl.org>
+Date: Thu, 10 Dec 2026 05:47:09 -0800
+Subject: [PATCH] Provide the HID device interface number under Wine
+
+Fixes https://github.com/libsdl-org/SDL/issues/16933
+---
+ src/hidapi/windows/hid.c | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/src/hidapi/windows/hid.c b/src/hidapi/windows/hid.c
+index 948dffe14a056..836018210a233 100644
+--- a/src/hidapi/windows/hid.c
++++ b/src/hidapi/windows/hid.c
+@@ -489,7 +489,7 @@ static void hid_internal_towupper(wchar_t* string)
+ 	for (wchar_t* p = string; *p; ++p) *p = towupper(*p);
+ }
+ 
+-static int hid_internal_extract_int_token_value(wchar_t* string, const wchar_t* token)
++static int hid_internal_extract_int_token_value(const wchar_t* string, const wchar_t* token)
+ {
+ 	int token_value;
+ 	wchar_t* startptr, * endptr;
+@@ -931,6 +931,10 @@ static struct hid_device_info *hid_internal_get_device_info(const wchar_t *path,
+ 		break;
+ 
+ 	case HID_API_BUS_UNKNOWN:
++		/* Wine older than 11.16 doesn't provide USB bus info, but has the interface number in the path */
++		dev->interface_number = hid_internal_extract_int_token_value(path, L"&MI_");
++		break;
++
+ 	case HID_API_BUS_SPI:
+ 	case HID_API_BUS_I2C:
+ 		/* shut down -Wswitch */

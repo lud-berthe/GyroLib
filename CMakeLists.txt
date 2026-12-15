@@ -524,6 +524,7 @@ install(FILES third_party/SDL/README-GyroLib.md third_party/SDL/gyrolib_controls
     third_party/patches/SDL3-steam-touchpads-upstream.patch
     third_party/patches/SDL_hidapi_steam.c.origins.patch
     third_party/patches/SDL_hidapi_steam_triton.c.origins.patch
+    third_party/patches/SDL3-hidapi-wine-interface-number-upstream.patch
     DESTINATION ${CMAKE_INSTALL_DOCDIR}/sdl-changes)
 configure_package_config_file(cmake/GyroLibConfig.cmake.in ${CMAKE_CURRENT_BINARY_DIR}/GyroLibConfig.cmake
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GyroLib PATH_VARS gl_sdl_install_dir)

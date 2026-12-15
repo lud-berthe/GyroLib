@@ -16,7 +16,7 @@ if(!(Test-Path -LiteralPath (Join-Path $gyroSource 'CMakeLists.txt'))){
     tar -xf $gyroArchive -C $gyroSourceParent
     if($LASTEXITCODE){throw 'SDL extraction failed'}
 }
-$gyroPatches=@('SDL3-steam-touchpads-upstream.patch','SDL_hidapi_steam.c.origins.patch','SDL_hidapi_steam_triton.c.origins.patch','SDL3-window-mouse-filter.patch')
+$gyroPatches=@('SDL3-steam-touchpads-upstream.patch','SDL_hidapi_steam.c.origins.patch','SDL_hidapi_steam_triton.c.origins.patch','SDL3-window-mouse-filter.patch','SDL3-hidapi-wine-interface-number-upstream.patch')
 function Test-GyroPatch([string]$Patch, [switch]$Reverse){
     # Windows PowerShell reports a nonzero native stderr as a terminating error
     # under Stop; a failed probe is expected when the patch is already applied.
