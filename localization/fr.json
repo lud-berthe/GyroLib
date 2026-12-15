@@ -336,5 +336,17 @@
   "choice.steam_mouse.pass": "Laisser le jeu gérer les mouvements de souris.",
   "choice.steam_mouse.block": "Ignorer les mouvements de souris.",
   "steam_mouse.convert": "Convertir en mouvement",
-  "choice.steam_mouse.convert": "Utiliser les mouvements de souris pour contrôler la vue."
+  "choice.steam_mouse.convert": "Utiliser les mouvements de souris pour contrôler la vue.",
+  "DampingTrigger": "AMORTISSEMENT DE GÂCHETTE",
+  "description.DampingTrigger": "Ralentit le gyro quand vous pressez cette gâchette, pour que la secousse ne déplace pas la visée.",
+  "DampingMode": "MOMENT DE L'AMORTISSEMENT",
+  "description.DampingMode": "Quand le gyro est ralenti. Il ralentit aussitôt; après la dernière activation, l'amortissement reste maximal 60 ms puis revient à la normale en 100 ms de plus, ce qui couvre aussi la secousse au relâchement sans saut de sensibilité.",
+  "DampingAmount": "INTENSITÉ DE L'AMORTISSEMENT",
+  "description.DampingAmount": "À quel point le gyro ralentit. 100% l'arrête.",
+  "damping.moving": "Pendant le mouvement de la gâchette",
+  "damping.soft": "Pression légère",
+  "damping.full": "Pression complète",
+  "choice.damping.moving": "S'active chaque fois que la gâchette parcourt 3% ou plus depuis la dernière fois, en la pressant et en la relâchant. Immobile, elle ne ralentit pas le gyro.",
+  "choice.damping.soft": "Ralentit tant que la gâchette dépasse 10%. Pour éviter les clignotements près du seuil, elle ne compte plus sous 7,5%.",
+  "choice.damping.full": "Ralentit tant que la gâchette dépasse 95%. Pour éviter les clignotements près du seuil, elle ne compte plus sous 90%."
 }

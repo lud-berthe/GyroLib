@@ -336,5 +336,17 @@
   "choice.steam_mouse.pass": "Lascia gestire al gioco i movimenti del mouse.",
   "choice.steam_mouse.block": "Ignora i movimenti del mouse.",
   "steam_mouse.convert": "Converti movimento",
-  "choice.steam_mouse.convert": "Usa i movimenti del mouse per controllare la vista."
+  "choice.steam_mouse.convert": "Usa i movimenti del mouse per controllare la vista.",
+  "DampingTrigger": "SMORZAMENTO DEL GRILLETTO",
+  "description.DampingTrigger": "Rallenta il giroscopio quando premi questo grilletto, così lo scatto non sposta la mira.",
+  "DampingMode": "QUANDO SMORZARE",
+  "description.DampingMode": "Quando il giroscopio viene rallentato. Rallenta subito; dopo l'ultima attivazione lo smorzamento resta massimo per 60 ms e torna normale in altri 100 ms, così copre anche lo scatto al rilascio senza salti di sensibilità.",
+  "DampingAmount": "INTENSITÀ DELLO SMORZAMENTO",
+  "description.DampingAmount": "Quanto rallenta il giroscopio. Al 100% si ferma.",
+  "damping.moving": "Mentre il grilletto si muove",
+  "damping.soft": "Pressione leggera",
+  "damping.full": "Pressione completa",
+  "choice.damping.moving": "Si attiva ogni volta che il grilletto percorre il 3% o più dall'ultima volta, premendolo e rilasciandolo. Fermo, non rallenta il giroscopio.",
+  "choice.damping.soft": "Rallenta finché il grilletto supera il 10%. Per evitare sfarfallii vicino alla soglia, smette di contare sotto il 7,5%.",
+  "choice.damping.full": "Rallenta finché il grilletto supera il 95%. Per evitare sfarfallii vicino alla soglia, smette di contare sotto il 90%."
 }

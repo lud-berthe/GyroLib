@@ -336,5 +336,17 @@
   "choice.steam_mouse.pass": "Das Spiel verarbeitet die Mausbewegungen.",
   "choice.steam_mouse.block": "Mausbewegungen ignorieren.",
   "steam_mouse.convert": "Bewegung umwandeln",
-  "choice.steam_mouse.convert": "Die Ansicht mit Mausbewegungen steuern."
+  "choice.steam_mouse.convert": "Die Ansicht mit Mausbewegungen steuern.",
+  "DampingTrigger": "TRIGGER-DÄMPFUNG",
+  "description.DampingTrigger": "Bremst das Gyro, wenn du diesen Trigger drückst, damit der Ruck das Zielen nicht verschiebt.",
+  "DampingMode": "ZEITPUNKT DER DÄMPFUNG",
+  "description.DampingMode": "Wann das Gyro gebremst wird. Es bremst sofort; nach der letzten Aktivierung bleibt die Dämpfung 60 ms voll und kehrt in weiteren 100 ms zum Normalwert zurück. So wird auch der Ruck beim Loslassen abgedeckt, ohne Sprung in der Empfindlichkeit.",
+  "DampingAmount": "STÄRKE DER DÄMPFUNG",
+  "description.DampingAmount": "Wie stark das Gyro gebremst wird. Bei 100% stoppt es.",
+  "damping.moving": "Während sich der Trigger bewegt",
+  "damping.soft": "Leichter Druck",
+  "damping.full": "Voller Druck",
+  "choice.damping.moving": "Wird jedes Mal aktiv, wenn sich der Trigger seit dem letzten Mal um 3% oder mehr bewegt, beim Drücken und beim Loslassen. Ruhig gehalten bremst er nicht.",
+  "choice.damping.soft": "Bremst, solange der Trigger über 10% steht. Damit es nahe der Schwelle nicht flackert, zählt er erst unter 7,5% als losgelassen.",
+  "choice.damping.full": "Bremst, solange der Trigger über 95% steht. Damit es nahe der Schwelle nicht flackert, zählt er erst unter 90% als losgelassen."
 }

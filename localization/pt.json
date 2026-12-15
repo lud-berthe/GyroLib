@@ -336,5 +336,17 @@
   "choice.steam_mouse.pass": "Deixar o jogo processar os movimentos do rato.",
   "choice.steam_mouse.block": "Ignorar os movimentos do rato.",
   "steam_mouse.convert": "Converter movimento",
-  "choice.steam_mouse.convert": "Usar os movimentos do rato para controlar a vista."
+  "choice.steam_mouse.convert": "Usar os movimentos do rato para controlar a vista.",
+  "DampingTrigger": "AMORTECIMENTO DO GATILHO",
+  "description.DampingTrigger": "Desacelera o giroscópio ao apertar este gatilho, para que o tranco não mova a mira.",
+  "DampingMode": "QUANDO AMORTECER",
+  "description.DampingMode": "Quando o giroscópio é desacelerado. Desacelera na hora; após a última ativação, o amortecimento fica no máximo por 60 ms e volta ao normal em mais 100 ms, cobrindo também o tranco ao soltar sem saltos de sensibilidade.",
+  "DampingAmount": "INTENSIDADE DO AMORTECIMENTO",
+  "description.DampingAmount": "Quanto o giroscópio desacelera. Em 100% ele para.",
+  "damping.moving": "Enquanto o gatilho se move",
+  "damping.soft": "Pressão leve",
+  "damping.full": "Pressão completa",
+  "choice.damping.moving": "Ativa cada vez que o gatilho percorre 3% ou mais desde a última vez, ao apertar e ao soltar. Parado, não desacelera o giroscópio.",
+  "choice.damping.soft": "Desacelera enquanto o gatilho passa de 10%. Para não oscilar perto do limite, deixa de contar abaixo de 7,5%.",
+  "choice.damping.full": "Desacelera enquanto o gatilho passa de 95%. Para não oscilar perto do limite, deixa de contar abaixo de 90%."
 }
