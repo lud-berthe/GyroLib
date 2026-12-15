@@ -35,6 +35,7 @@ Settings gl_context::device_settings(uint32_t id) const {
     result[GripTouch]=side(result[GripTouch],caps.grip_touch);
     result[Stick]=side(result[Stick],caps.sticks);
     result[Trigger]=side(result[Trigger],trigger_inputs().available);
+    result[DampingTrigger]=side(result[DampingTrigger],trigger_inputs().available);
     const auto button=[&](double value)->double {
         const int choice=int(value);
         if(choice<=32)return button_matches(caps.buttons,choice)?value:0;

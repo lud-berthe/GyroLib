@@ -62,3 +62,7 @@ GL_SETTING(AutoCalActiveLimit,"calibration.active_residual_limit_dps","AutoCalAc
 GL_SETTING(AutoCalActiveTime,"calibration.active_time_constant_s","AutoCalActiveTime",GL_SETTING_NUMBER,8,.5,30,.25,"s")
 GL_SETTING(AutoCalReferenceLimit,"calibration.manual_reference_limit_dps","AutoCalReferenceLimit",GL_SETTING_NUMBER,.5,0,2,.05,"deg/s")
 GL_SETTING(GyroDeadzone,"gyro.speed_deadzone_dps","GyroDeadzone",GL_SETTING_NUMBER,0,0,10,.05,"deg/s")
+// Gyro gain while a trigger moves or is pressed (GL_SIDE_OFF..GL_SIDE_EITHER).
+GL_SETTING(DampingTrigger,"gyro.trigger_damping","DampingTrigger",GL_SETTING_ENUM,0,0,3,1,"")
+GL_SETTING(DampingMode,"gyro.trigger_damping_mode","DampingMode",GL_SETTING_ENUM,0,0,2,1,"")
+GL_SETTING(DampingAmount,"gyro.trigger_damping_percent","DampingAmount",GL_SETTING_NUMBER,50,0,100,5,"%")

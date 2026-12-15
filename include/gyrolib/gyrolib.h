@@ -58,6 +58,9 @@ enum { GL_ALWAYS=0, GL_CONTEXT_ONLY=1, GL_OUTSIDE_CONTEXT=2, GL_HOLD=3, GL_TOGGL
 enum { GL_AIM_ONLY=GL_CONTEXT_ONLY, GL_OUTSIDE_AIM=GL_OUTSIDE_CONTEXT };
 enum { GL_SIDE_OFF=0, GL_SIDE_LEFT=1, GL_SIDE_RIGHT=2, GL_SIDE_EITHER=3, GL_SIDE_BOTH=4 };
 enum { GL_LEFT=1, GL_RIGHT=2, GL_SINGLE=4 }; /* contact capability/state bits */
+/* gyro.trigger_damping_mode: dampen while the trigger moves, while it is pressed
+ * lightly, or while it is pressed all the way. */
+enum { GL_TRIGGER_DAMPING_MOVING=0, GL_TRIGGER_DAMPING_SOFT=1, GL_TRIGGER_DAMPING_FULL=2 };
 enum { GL_CONTACT_NONE=0, GL_CONTACT_TOUCHPAD=1, GL_CONTACT_STICK=2, GL_CONTACT_GRIP=3 };
 enum { GL_CAL_OFF=0, GL_CAL_MENUS=1, GL_CAL_ANYTIME=2 };
 enum { GL_CAL_IDLE=0, GL_CAL_COUNTDOWN=1, GL_CAL_COLLECTING=2,
@@ -106,7 +109,8 @@ typedef struct gl_controls {
 } gl_controls;
 /* Additive ABI extension: actual trigger travel, [0,1], released=0.
  * available is LEFT/RIGHT (digital triggers may report 0/1). Submit on the
- * owner thread; expires after 150 ms. No game action is emitted or filtered. */
+ * owner thread; expires after 150 ms. No game action is emitted or filtered.
+ * Submit every report: changes between two updates count for trigger damping. */
 typedef struct gl_trigger_input {
     uint64_t timestamp_ns;
     uint32_t available;

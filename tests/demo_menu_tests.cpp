@@ -97,6 +97,14 @@ int main(int argc,char** argv){
         require(child,"native row window not found");const auto table=child->GetID("profile");
         const auto parent=ImHashStr(parents[0],0,table);
         const auto toggle=ImHashStr("###advanced-toggle",0,parent),open_id=ImHashStr("advanced-open",0,parent);
+        // A saved trigger damping opens Smoothing the first time it is shown;
+        // after that the user's toggle wins.
+        gl_setting_set(c.get(),"context.101.gyro.trigger_damping",GL_SIDE_EITHER);
+        {auto& d=child->StateStorage.Data;for(int i=0;i<d.Size;++i)if(d[i].key==open_id){d.erase(d.Data+i);break;}}
+        frame(native);require(child->StateStorage.GetBool(open_id),"trigger damping left Smoothing closed");
+        child->StateStorage.SetBool(open_id,false);frame(native);
+        require(!child->StateStorage.GetBool(open_id),"trigger damping overrode the closed Smoothing");
+        gl_setting_set(c.get(),"context.101.gyro.trigger_damping",0);
         for(const auto* p:parents)child->StateStorage.SetBool(ImHashStr("advanced-open",0,ImHashStr(p,0,table)),false);
         gl_setting_set(c.get(),parents[0],0);gl_setting_set(c.get(),parents[1],0);gl_setting_set(c.get(),parents[2],GL_FLICK_OFF);
         for(int n=0;n<4;++n)frame(native);const auto off_height=child->ContentSize.y;

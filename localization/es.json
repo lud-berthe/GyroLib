@@ -336,5 +336,17 @@
   "choice.steam_mouse.pass": "Dejar que el juego procese los movimientos del ratón.",
   "choice.steam_mouse.block": "Ignorar los movimientos del ratón.",
   "steam_mouse.convert": "Convertir movimiento",
-  "choice.steam_mouse.convert": "Usar los movimientos del ratón para controlar la vista."
+  "choice.steam_mouse.convert": "Usar los movimientos del ratón para controlar la vista.",
+  "DampingTrigger": "AMORTIGUACIÓN DEL GATILLO",
+  "description.DampingTrigger": "Frena el giroscopio al apretar este gatillo, para que el tirón no mueva la mira.",
+  "DampingMode": "CUÁNDO AMORTIGUAR",
+  "description.DampingMode": "Cuándo se frena el giroscopio. Al activarse frena enseguida; tras la última activación sigue frenando al máximo 60 ms y en 100 ms más vuelve a la normalidad, así también cubre el tirón al soltar y la sensibilidad no da saltos.",
+  "DampingAmount": "CANTIDAD DE AMORTIGUACIÓN",
+  "description.DampingAmount": "Cuánto se frena el giroscopio. Con 100% se detiene.",
+  "damping.moving": "Mientras el gatillo se mueve",
+  "damping.soft": "Pulsación leve",
+  "damping.full": "Pulsación completa",
+  "choice.damping.moving": "Se activa cada vez que el gatillo recorre un 3 % o más desde la última vez, al apretarlo y al soltarlo. Quieto no frena el movimiento.",
+  "choice.damping.soft": "Frena mientras el gatillo > 10 %. Para no parpadear cerca del umbral, deja de contar al bajar del 7,5 %.",
+  "choice.damping.full": "Frena mientras el gatillo > 95 %. Para no parpadear cerca del umbral, deja de contar al bajar del 90 %."
 }

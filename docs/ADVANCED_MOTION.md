@@ -187,6 +187,36 @@ above the threshold pass through without subtracting the threshold. This setting
 does not change gyro samples used for calibration, fusion or diagnostics.
 Both settings are available under the Smoothing expander even when it is Off.
 
+## Trigger damping
+
+Pulling or releasing a trigger jolts the controller, and the gyro turns the jolt
+into aim. Trigger damping lowers the gyro's output around a trigger press. It is
+off by default, set per view and shown under the Smoothing expander:
+
+| Setting | Values | Default |
+|---|---|---|
+| `gyro.trigger_damping` | Off, left, right, either trigger (`GL_SIDE_OFF`..`GL_SIDE_EITHER`) | Off |
+| `gyro.trigger_damping_mode` | `GL_TRIGGER_DAMPING_MOVING`, `_SOFT` or `_FULL` | Moving |
+| `gyro.trigger_damping_percent` | 0..100 in steps of 5; 100 stops the gyro | 50 |
+
+- **While the trigger moves:** each 3% of trigger travel restarts the damping.
+  Pressing and releasing dampen; a trigger held still does not, so sustained
+  fire and aiming keep full control. Sensor noise below 3% never triggers it.
+- **Light press:** while the trigger is past 10%.
+- **Full press:** while the trigger is past 95%.
+
+Both press modes release with a small hysteresis. In every mode, damping stays
+full for 60 ms after the last activation, then fades out linearly over 100 ms.
+That tail covers the jolt at the end of the travel and avoids a step in
+sensitivity. The gain multiplies the gyro speed after sensitivity and
+acceleration. Flick stick, calibration and fusion are unaffected. The state
+persists across view changes, because a trigger often switches to an aiming
+view during the pull. Without trigger input, the rows are hidden and the gain is 1.
+
+Every trigger report since the last update counts, so a press and release between
+two frames also dampens. Hosts that call `gl_submit_trigger_input` themselves should
+submit each report, not only the latest one.
+
 ## Acceleration
 
 The main X/Y sensitivities are absolute ratios, from 0 to 20. When acceleration

@@ -29,8 +29,10 @@ struct Pad {
     bool sensor_owned{};
     gyrolib_sdl_detail::SensorWatchdog motion;
     gyrolib_sdl_detail::TouchpadHaptic haptic;
+    gl_trigger_input triggers{}; // last submitted
 };
 struct SensorEvent {SDL_GamepadSensorEvent event;uint64_t observed;};
+struct TriggerEvent {SDL_JoystickID which;bool right;Sint16 value;uint64_t observed;};
 uint64_t identity(const std::string& value) {
     uint64_t hash=14695981039346656037ull;
     for(unsigned char ch:value){hash^=ch;hash*=1099511628211ull;}
@@ -51,6 +53,7 @@ struct gl_sdl {
     std::vector<Pad> pads;
     std::mutex mutex;
     std::deque<SensorEvent> sensors;
+    std::deque<TriggerEvent> triggers;
     bool overflow{};
     std::string error;
     static bool SDLCALL watch(void* user,SDL_Event* event) noexcept {
@@ -58,6 +61,15 @@ struct gl_sdl {
         if(event->type==SDL_EVENT_GAMEPAD_ADDED||event->type==SDL_EVENT_GAMEPAD_REMOVED||event->type==SDL_EVENT_GAMEPAD_REMAPPED){
             // Watches may run off-thread. Open/close only during the owner poll.
             self->devices_changed.store(true,std::memory_order_relaxed);return true;
+        }
+        if(event->type==SDL_EVENT_GAMEPAD_AXIS_MOTION&&
+            (event->gaxis.axis==SDL_GAMEPAD_AXIS_LEFT_TRIGGER||event->gaxis.axis==SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)){
+            try {
+                std::lock_guard lock(self->mutex);
+                if(self->triggers.size()>=4096)self->triggers.pop_front();
+                self->triggers.push_back({event->gaxis.which,event->gaxis.axis==SDL_GAMEPAD_AXIS_RIGHT_TRIGGER,event->gaxis.value,SDL_GetTicksNS()});
+            }catch(...){/* Do not propagate exceptions into SDL. */}
+            return true;
         }
         if(event->type!=SDL_EVENT_GAMEPAD_SENSOR_UPDATE)return true;
         try {
@@ -198,6 +210,9 @@ int32_t GL_CALL gl_sdl_poll(gl_sdl* self,uint64_t now) try {
             handle_guard.release();
         }
     }
+    std::deque<TriggerEvent> trigger_events;
+    {std::lock_guard lock(self->mutex);trigger_events.swap(self->triggers);}
+    const uint64_t trigger_ticks=SDL_GetTicksNS();
     for(auto& p:self->pads) {
         const bool metadata=devices_changed||self->enumerated==now;
         if(metadata)p.layout=gyrolib_sdl_detail::control_layout(p.handle);
@@ -234,7 +249,16 @@ int32_t GL_CALL gl_sdl_poll(gl_sdl* self,uint64_t now) try {
         if(const auto result=gl_submit_controls(self->context,p.info.id,&c);result!=GL_OK)return result;
         auto flick=state.flick;flick.timestamp_ns=now;
         if(const auto result=gl_submit_flick_input(self->context,p.info.id,&flick);result!=GL_OK)return result;
-        auto triggers=state.triggers;triggers.timestamp_ns=now;
+        // The travel since the last poll, then the current state: a press can start
+        // and end between two polls.
+        auto& triggers=p.triggers;triggers.available=state.triggers.available;triggers.timestamp_ns=now;
+        for(const auto& ev:trigger_events){
+            if(ev.which!=p.instance||!(triggers.available&(ev.right?GL_RIGHT:GL_LEFT))||
+                (trigger_ticks>ev.observed&&trigger_ticks-ev.observed>=100000000))continue;
+            (ev.right?triggers.right:triggers.left)=gyrolib_sdl_detail::trigger(ev.value);
+            if(const auto result=gl_submit_trigger_input(self->context,p.info.id,&triggers);result!=GL_OK)return result;
+        }
+        triggers=state.triggers;triggers.timestamp_ns=now;
         if(const auto result=gl_submit_trigger_input(self->context,p.info.id,&triggers);result!=GL_OK)return result;
     }
     std::deque<SensorEvent> events;

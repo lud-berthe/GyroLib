@@ -336,5 +336,17 @@
   "choice.steam_mouse.pass": "Let the game handle the mouse movement.",
   "choice.steam_mouse.block": "Ignore the mouse movement.",
   "steam_mouse.convert": "Convert movement",
-  "choice.steam_mouse.convert": "Use mouse movement to control the view."
+  "choice.steam_mouse.convert": "Use mouse movement to control the view.",
+  "DampingTrigger": "TRIGGER DAMPING",
+  "description.DampingTrigger": "Slows the gyro when you pull this trigger, so the jolt of pulling it does not move your aim.",
+  "DampingMode": "DAMPING TIMING",
+  "description.DampingMode": "When the gyro is slowed. It slows at once; after the last activation it stays fully dampened for 60 ms and returns to normal over 100 ms more, so it also covers the jolt on release and sensitivity never jumps.",
+  "DampingAmount": "DAMPING AMOUNT",
+  "description.DampingAmount": "How much the gyro slows. 100% stops it.",
+  "damping.moving": "While the trigger moves",
+  "damping.soft": "Light press",
+  "damping.full": "Full press",
+  "choice.damping.moving": "Activates each time the trigger travels 3% or more since the last time, when pressing and when releasing it. Held still, it does not slow the gyro.",
+  "choice.damping.soft": "Slows while the trigger is past 10%. To avoid flickering near the threshold, it stops counting below 7.5%.",
+  "choice.damping.full": "Slows while the trigger is past 95%. To avoid flickering near the threshold, it stops counting below 90%."
 }
