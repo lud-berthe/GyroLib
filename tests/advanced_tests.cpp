@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 #define CHECK(x) do{if(!(x))throw std::runtime_error(std::string(__func__)+":"+std::to_string(__LINE__)+": " #x);}while(0)
 static void near(double a,double b,double tolerance=1e-5){
@@ -497,6 +498,23 @@ static void trigger_damping(){
     for(int ms=20;ms<=300;ms+=10)near(pull(soft,0),1-.5*level(ms));
     Fixture full;full.set("gyro.trigger_damping",GL_SIDE_LEFT);full.set("gyro.trigger_damping_mode",GL_TRIGGER_DAMPING_FULL);
     pull(full,0);near(pull(full,.9f),1);near(pull(full,1),.5);for(int i=0;i<50;++i)near(pull(full,1),.5);
+    // A press and release between two frames (30 FPS) dampens like one that a frame saw.
+    for(int mode:{GL_TRIGGER_DAMPING_MOVING,GL_TRIGGER_DAMPING_SOFT,GL_TRIGGER_DAMPING_FULL})for(uint32_t side:{GL_LEFT,GL_RIGHT}){
+        Fixture quick;quick.set("gyro.trigger_damping",side==GL_LEFT?GL_SIDE_LEFT:GL_SIDE_RIGHT);
+        quick.set("gyro.trigger_damping_mode",mode);quick.set("gyro.trigger_damping_percent",100);
+        const uint64_t frame=33333333;pull(quick,0,0,frame);
+        const gl_trigger_input pressed{quick.now+10000000,GL_LEFT|GL_RIGHT,side==GL_LEFT?1.f:0.f,side==GL_RIGHT?1.f:0.f};
+        CHECK(gl_submit_trigger_input(quick.c,1,&pressed)==GL_OK);
+        near(pull(quick,0,0,frame),0);
+        for(uint64_t t=frame;t<300000000;t+=frame)near(pull(quick,0,0,frame),1-level(t*1e-6)); // counted once
+    }
+    // The same while held: released and pressed again between two frames.
+    Fixture again;again.set("gyro.trigger_damping",GL_SIDE_LEFT);pull(again,0);for(int i=0;i<30;++i)pull(again,1);
+    near(pull(again,1),1);const gl_trigger_input released{again.now+5000000,GL_LEFT|GL_RIGHT,0,0};
+    CHECK(gl_submit_trigger_input(again.c,1,&released)==GL_OK);near(pull(again,1),.5);
+    // Exactly 3% of travel counts, whatever the float rounding.
+    for(const auto& [from,to,gain]:{std::tuple{0.f,.03f,.5},{.5f,.53f,.5},{.97f,1.f,.5},{.53f,.5f,.5},{0.f,.0299f,1.}}){
+        Fixture edge;edge.set("gyro.trigger_damping",GL_SIDE_LEFT);pull(edge,from);near(pull(edge,to),gain);}
     // A trigger that switches the view (aim) keeps dampening through the change.
     Fixture views;const gl_gameplay_context aim{2,"Aim","",1};CHECK(gl_register_gameplay_context(views.c,&aim)==GL_OK);
     for(const auto& [key,value]:{std::pair{"context.1.gyro.trigger_damping",double(GL_SIDE_LEFT)},{"context.2.gyro.trigger_damping",double(GL_SIDE_LEFT)},

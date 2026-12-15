@@ -109,7 +109,8 @@ typedef struct gl_controls {
 } gl_controls;
 /* Additive ABI extension: actual trigger travel, [0,1], released=0.
  * available is LEFT/RIGHT (digital triggers may report 0/1). Submit on the
- * owner thread; expires after 150 ms. No game action is emitted or filtered. */
+ * owner thread; expires after 150 ms. No game action is emitted or filtered.
+ * Submit every report: changes between two updates count for trigger damping. */
 typedef struct gl_trigger_input {
     uint64_t timestamp_ns;
     uint32_t available;

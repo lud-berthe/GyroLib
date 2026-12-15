@@ -119,6 +119,7 @@ struct EndpointState {
     std::deque<gl_flick_input> flick_samples;
     bool flick_explicit{};
     gl_trigger_input triggers{};
+    std::deque<gl_trigger_input> trigger_samples; // changes since the last update
     std::array<std::string,2> trigger_labels;
     std::deque<gl_sample> samples;
     uint64_t last_sensor{},last_arrival{},last_accel{},healthy_since{};
@@ -226,7 +227,8 @@ struct gl_context {
     const gyrolib::EndpointState* flick_provider(uint32_t family) const;
     gl_flick_input flick_input(const gyrolib::EndpointState&) const;
     uint32_t flick_available(const gyrolib::EndpointState&) const;
-    gl_trigger_input trigger_inputs() const;
+    // providers: the endpoint each side (left, right) was read from.
+    gl_trigger_input trigger_inputs(std::array<const gyrolib::EndpointState*,2>* providers=nullptr) const;
     uint32_t winning_context() const;
     uint32_t effective_output_target(uint32_t context_id) const;
     uint32_t effective_output_target() const {return effective_output_target(winning_context());}

@@ -147,6 +147,7 @@ struct ControlSnapshot {
     gl_flick_input flick{};
     gl_trigger_input triggers{};
 };
+inline float trigger(Sint16 value){return std::clamp(value/32767.f,0.f,1.f);}
 inline ControlSnapshot read_controls(SDL_Gamepad* pad,const ControlLayout& layout) {
     ControlSnapshot r;
     for(int b=0;b<SDL_GAMEPAD_BUTTON_COUNT&&b<32;++b){
@@ -175,8 +176,8 @@ inline ControlSnapshot read_controls(SDL_Gamepad* pad,const ControlLayout& layou
         }
     }
     r.triggers.available=layout.triggers;
-    if(layout.triggers&GL_LEFT)r.triggers.left=std::clamp(SDL_GetGamepadAxis(pad,SDL_GAMEPAD_AXIS_LEFT_TRIGGER)/32767.f,0.f,1.f);
-    if(layout.triggers&GL_RIGHT)r.triggers.right=std::clamp(SDL_GetGamepadAxis(pad,SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)/32767.f,0.f,1.f);
+    if(layout.triggers&GL_LEFT)r.triggers.left=trigger(SDL_GetGamepadAxis(pad,SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
+    if(layout.triggers&GL_RIGHT)r.triggers.right=trigger(SDL_GetGamepadAxis(pad,SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
     return r;
 }
 }

@@ -213,6 +213,10 @@ acceleration. Flick stick, calibration and fusion are unaffected. The state
 persists across view changes, because a trigger often switches to an aiming
 view during the pull. Without trigger input, the rows are hidden and the gain is 1.
 
+Every trigger report since the last update counts, so a press and release between
+two frames also dampens. Hosts that call `gl_submit_trigger_input` themselves should
+submit each report, not only the latest one.
+
 ## Acceleration
 
 The main X/Y sensitivities are absolute ratios, from 0 to 20. When acceleration

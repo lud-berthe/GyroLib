@@ -62,7 +62,7 @@ void gl_context::reset_temporal() {
     safe_previous=false; flick.reset();flick_touchpad.reset();suppress_touchpad=false; for (auto& g:long_press_blockers) g.cancel();
     gyro_state={};stick_gate.reset();trigger_gate.reset();trigger_damping.reset();flick_timelines={};
     modifiers=0;gyro_override=-1;
-    for (auto& e:endpoints) { e.samples.clear();e.flick_samples.clear(); e.motion.resume(); e.motion.cancel(); }
+    for (auto& e:endpoints) { e.samples.clear();e.flick_samples.clear();e.trigger_samples.clear(); e.motion.resume(); e.motion.cancel(); }
 }
 const EndpointState* gl_context::button_companion() const {
     if(const auto* e=control_authority(GL_CONTROL_BUTTONS))return e;
@@ -135,12 +135,12 @@ gl_flick_input gl_context::flick_inputs() const {
     }
     return result;
 }
-gl_trigger_input gl_context::trigger_inputs() const {
+gl_trigger_input gl_context::trigger_inputs(std::array<const EndpointState*,2>* providers) const {
     const auto* authority=control_authority(GL_CONTROL_TRIGGERS);gl_trigger_input result{};
     for(unsigned source:{GL_SOURCE_SDL,GL_SOURCE_STEAM})for(const auto& e:endpoints)
         if(e.info.connected&&e.info.physical_id==selected&&e.info.source==source&&(!authority||authority==&e)&&fresh(e.triggers.timestamp_ns,now)){
-            if(!(result.available&GL_LEFT)&&(e.triggers.available&GL_LEFT))result.left=e.triggers.left;
-            if(!(result.available&GL_RIGHT)&&(e.triggers.available&GL_RIGHT))result.right=e.triggers.right;
+            if(!(result.available&GL_LEFT)&&(e.triggers.available&GL_LEFT)){result.left=e.triggers.left;if(providers)(*providers)[0]=&e;}
+            if(!(result.available&GL_RIGHT)&&(e.triggers.available&GL_RIGHT)){result.right=e.triggers.right;if(providers)(*providers)[1]=&e;}
             result.available|=e.triggers.available;result.timestamp_ns=std::max(result.timestamp_ns,e.triggers.timestamp_ns);
         }
     return result;
@@ -149,12 +149,17 @@ extern "C" {
 int32_t GL_CALL gl_get_gyro_state(const gl_context* c,gl_gyro_state* out){if(!c||!out)return GL_INVALID;*out=c->gyro_state;return GL_OK;}
 int32_t GL_CALL gl_set_gyro_modifiers(gl_context* c,uint32_t flags){if(!c||(flags&~15u))return GL_INVALID;c->modifiers=flags;return GL_OK;}
 int32_t GL_CALL gl_set_gyro_override(gl_context* c,int32_t value){if(!c||value< -1||value>1)return GL_INVALID;c->gyro_override=value;return GL_OK;}
-int32_t GL_CALL gl_submit_trigger_input(gl_context* c,uint64_t id,const gl_trigger_input* input){
+int32_t GL_CALL gl_submit_trigger_input(gl_context* c,uint64_t id,const gl_trigger_input* input)try{
     auto* e=c?c->endpoint(id):nullptr;if(!e||!input||!input->timestamp_ns||(input->available&~3u))return GL_INVALID;
     if(!e->info.connected)return GL_UNAVAILABLE;
     if(!std::isfinite(input->left)||!std::isfinite(input->right)||input->left<0||input->left>1||input->right<0||input->right>1||input->timestamp_ns<e->triggers.timestamp_ns)return GL_INVALID;
+    // Keep each change until the next update: a press can start and end between two.
+    if(input->available!=e->triggers.available||input->left!=e->triggers.left||input->right!=e->triggers.right){
+        if(e->trigger_samples.size()==512)e->trigger_samples.pop_front();
+        e->trigger_samples.push_back(*input);
+    }
     e->triggers=*input;return GL_OK;
-}
+}catch(...){return GL_LIMIT;}
 int32_t GL_CALL gl_get_trigger_input(const gl_context* c,gl_trigger_input* input){if(!c||!input)return GL_INVALID;*input=c->trigger_inputs();return GL_OK;}
 int32_t GL_CALL gl_set_trigger_label(gl_context* c,uint64_t id,uint32_t side,const char* label)try{
     auto* e=c?c->endpoint(id):nullptr;if(!e||(side!=GL_LEFT&&side!=GL_RIGHT)||(label&&std::strlen(label)>127))return GL_INVALID;
@@ -244,7 +249,7 @@ int32_t GL_CALL gl_register_endpoint(gl_context* c,const gl_endpoint* info) try 
     e->info=*info;
     if (changed) {
         e->samples.clear(); e->last_sensor=e->last_arrival=e->healthy_since=0; e->consecutive=0;
-        e->controls={};e->flick_input={};e->flick_samples.clear();e->flick_explicit=false;e->triggers={};e->last_accel=0;
+        e->controls={};e->flick_input={};e->flick_samples.clear();e->flick_explicit=false;e->triggers={};e->trigger_samples.clear();e->last_accel=0;
         e->interval_count=e->interval_next=0;e->motion.resume(); e->motion.cancel();
         if(c->active==info->id) c->reset_temporal();
     }
@@ -530,11 +535,17 @@ int32_t GL_CALL gl_update(gl_context* c,uint64_t now,const gl_host_state* host,g
     held|=side_held(controls.grip_touch,static_cast<int>(v[GripTouch]));
     uint32_t deflected=c->stick_gate.update(std::hypot(controls.left_x,controls.left_y),std::hypot(controls.right_x,controls.right_y),v[Threshold]);
     held|=side_held(deflected,static_cast<int>(v[Stick]));
-    const auto triggers=c->trigger_inputs();
+    std::array<const EndpointState*,2> trigger_providers{};
+    const auto triggers=c->trigger_inputs(&trigger_providers);
     const auto pulled=c->trigger_gate.update((triggers.available&GL_LEFT)?triggers.left:0,(triggers.available&GL_RIGHT)?triggers.right:0,v[TriggerThreshold]);
     held|=side_held(pulled,int(v[Trigger]));controls_fresh|=triggers.timestamp_ns!=0;
     // Kept through view changes: a trigger often switches the view (aim) mid-pull.
-    c->trigger_damping.update(now,triggers.available,triggers.left,triggers.right);
+    c->trigger_damping.update(now,triggers.available);
+    for(unsigned side=0;side<2;++side)if(const auto* e=trigger_providers[side]){
+        for(const auto& sample:e->trigger_samples)if((sample.available&(1u<<side))&&fresh(sample.timestamp_ns,now))
+            c->trigger_damping.report(side,side?sample.right:sample.left);
+        c->trigger_damping.report(side,side?triggers.right:triggers.left);
+    }
     const double damping=c->trigger_damping.gain(int(v[DampingTrigger]),int(v[DampingMode]),v[DampingAmount]);
     const auto output_target=c->effective_output_target(profile);
     if(c->previous_output_target!=output_target){
@@ -654,7 +665,7 @@ int32_t GL_CALL gl_update(gl_context* c,uint64_t now,const gl_host_state* host,g
         }
         timeline.endpoint=provider_id;
     }
-    for(auto& endpoint:c->endpoints)endpoint.flick_samples.clear();
+    for(auto& endpoint:c->endpoints){endpoint.flick_samples.clear();endpoint.trigger_samples.clear();}
     output->suppress_native_right_stick=flick_safe&&flick_enabled;
     c->suppress_touchpad=pad_safe&&flick_enabled;
     if(!safe || host->suspend_long_press_blocking)for(auto& g:c->long_press_blockers)g.cancel();

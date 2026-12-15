@@ -84,6 +84,24 @@ int main(){
     REQUIRE(gl_sdl_poll(reader,now)==GL_OK);REQUIRE(update_test_view(c.get(),now,&host,&out)==GL_OK);
     gl_trigger_input triggers{};REQUIRE(gl_get_trigger_input(c.get(),&triggers)==GL_OK);
     REQUIRE(triggers.available==3&&std::abs(triggers.left-1)<.001);
+    // A press and release between two polls (a low frame rate) still reaches trigger damping.
+    REQUIRE(SDL_SetJoystickVirtualAxis(joy,4,-32768));SDL_PumpEvents();
+    REQUIRE(gl_setting_set(c.get(),"context.1.gyro.trigger_damping_percent",100)==GL_OK);
+    for(int mode:{GL_TRIGGER_DAMPING_MOVING,GL_TRIGGER_DAMPING_SOFT,GL_TRIGGER_DAMPING_FULL}){
+        REQUIRE(gl_setting_set(c.get(),"context.1.gyro.trigger_damping_mode",mode)==GL_OK);
+        const auto turn=[&]()->int{
+            now+=33000000;REQUIRE(SDL_SendJoystickVirtualSensorData(joy,SDL_SENSOR_ACCEL,now,a,3));
+            REQUIRE(SDL_SendJoystickVirtualSensorData(joy,SDL_SENSOR_GYRO,now,g,3));SDL_PumpEvents();
+            REQUIRE(gl_sdl_poll(reader,now)==GL_OK);REQUIRE(update_test_view(c.get(),now,&host,&out)==GL_OK);return 0;};
+        REQUIRE(gl_setting_set(c.get(),"context.1.gyro.trigger_damping",GL_SIDE_LEFT)==GL_OK);
+        for(int i=0;i<10;++i)REQUIRE(turn()==0);
+        REQUIRE(out.yaw_degrees!=0);
+        REQUIRE(SDL_SetJoystickVirtualAxis(joy,4,32767));SDL_PumpEvents();
+        REQUIRE(SDL_SetJoystickVirtualAxis(joy,4,-32768));SDL_PumpEvents();
+        REQUIRE(turn()==0&&out.yaw_degrees==0);
+        REQUIRE(gl_get_trigger_input(c.get(),&triggers)==GL_OK&&triggers.left<.001);
+    }
+    REQUIRE(gl_setting_set(c.get(),"context.1.gyro.trigger_damping",GL_SIDE_OFF)==GL_OK);
     // The adapter watched the queue, it did not consume host controller events.
     REQUIRE(SDL_HasEvent(SDL_EVENT_GAMEPAD_SENSOR_UPDATE));
     SDL_Event marker{};marker.type=SDL_EVENT_USER;REQUIRE(SDL_PushEvent(&marker));
