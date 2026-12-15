@@ -60,7 +60,7 @@ void gl_context::reset_temporal() {
     recenter_primed=recenter_requested=false;
     recenter_started=recenter_duration=0;recenter_progress=0;
     safe_previous=false; flick.reset();flick_touchpad.reset();suppress_touchpad=false; for (auto& g:long_press_blockers) g.cancel();
-    gyro_state={};stick_gate.reset();trigger_gate.reset();flick_timelines={};
+    gyro_state={};stick_gate.reset();trigger_gate.reset();trigger_damping.reset();flick_timelines={};
     modifiers=0;gyro_override=-1;
     for (auto& e:endpoints) { e.samples.clear();e.flick_samples.clear(); e.motion.resume(); e.motion.cancel(); }
 }
@@ -441,7 +441,7 @@ int32_t GL_CALL gl_update(gl_context* c,uint64_t now,const gl_host_state* host,g
     if(input_caps!=c->resolved_input_caps){
         if(!std::equal(input_caps.begin(),input_caps.begin()+6,c->resolved_input_caps.begin())){
             c->controls_primed=false;c->recenter_primed=false;
-            c->stick_gate.reset();c->trigger_gate.reset();for(auto& gate:c->long_press_blockers)gate.cancel();
+            c->stick_gate.reset();c->trigger_gate.reset();c->trigger_damping.reset();for(auto& gate:c->long_press_blockers)gate.cancel();
         }
         c->resolved_input_caps=input_caps;
         c->emit(GL_EVENT_DEVICE,3);
@@ -533,6 +533,9 @@ int32_t GL_CALL gl_update(gl_context* c,uint64_t now,const gl_host_state* host,g
     const auto triggers=c->trigger_inputs();
     const auto pulled=c->trigger_gate.update((triggers.available&GL_LEFT)?triggers.left:0,(triggers.available&GL_RIGHT)?triggers.right:0,v[TriggerThreshold]);
     held|=side_held(pulled,int(v[Trigger]));controls_fresh|=triggers.timestamp_ns!=0;
+    // Kept through view changes: a trigger often switches the view (aim) mid-pull.
+    c->trigger_damping.update(now,triggers.available,triggers.left,triggers.right);
+    const double damping=c->trigger_damping.gain(int(v[DampingTrigger]),int(v[DampingMode]),v[DampingAmount]);
     const auto output_target=c->effective_output_target(profile);
     if(c->previous_output_target!=output_target){
         if(chosen)chosen->motion.delivery.clear();
@@ -576,7 +579,7 @@ int32_t GL_CALL gl_update(gl_context* c,uint64_t now,const gl_host_state* host,g
         for(const auto& s:chosen->samples)if(fresh(s.arrival_ns,now)){
             auto sample=s;if(!chosen->info.caps.accelerometer)sample.accel_g={};
             const bool sample_usable=gate&&(!need_gravity||std::hypot(sample.accel_g.x,sample.accel_g.y,sample.accel_g.z)>=.05);
-            chosen->motion.process(sample,v,chosen->info.source==GL_SOURCE_STEAM,calibration_menu,sample_usable,c->allow_calibration,*output,track_axes);
+            chosen->motion.process(sample,v,chosen->info.source==GL_SOURCE_STEAM,calibration_menu,sample_usable,c->allow_calibration,*output,track_axes,damping);
         }
         auto& d=chosen->motion.diagnostics;
         if(previous_cal!=GL_CAL_COMPLETE&&d.calibration_state==GL_CAL_COMPLETE)c->remember_calibration(*chosen);

@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <utility>
 #define CHECK(x) do{if(!(x))throw std::runtime_error(std::string(__func__)+":"+std::to_string(__LINE__)+": " #x);}while(0)
 static void near(double a,double b,double tolerance=1e-5){
     if(!std::isfinite(a)||std::abs(a-b)>=tolerance)throw std::runtime_error("Expected "+std::to_string(b)+", got "+std::to_string(a)+", tolerance "+std::to_string(tolerance));
@@ -462,6 +463,63 @@ static void timed_recenter(){
         for(int i=0;i<30;++i)f.tick();near(pitch,stopped);
     }
 }
+// The gain one update applied to a 100 deg/s yaw, after reporting the triggers.
+static double pull(Fixture& f,float left,float right=0,uint64_t step=10000000,uint32_t available=GL_LEFT|GL_RIGHT){
+    const gl_trigger_input t{f.now+step,available,left,right};CHECK(gl_submit_trigger_input(f.c,1,&t)==GL_OK);
+    return -f.tick({0,100,0},step).yaw_degrees/(100*step*1e-9);
+}
+static void trigger_damping(){
+    const auto level=[](double ms){return ms<=60?1.0:ms>=160?0.0:1-(ms-60)/100;}; // 60 ms hold, 100 ms fade
+    Fixture off;pull(off,0);near(pull(off,1),1);near(pull(off,0),1);
+    CHECK(off.info("gyro.trigger_damping").visible&&!off.info("gyro.trigger_damping_mode").visible&&!off.info("gyro.trigger_damping_percent").visible);
+    // While the trigger moves (default): pulling and releasing dampen, holding still does not, at any frame rate.
+    for(uint64_t step:{4000000ull,10000000ull,33333333ull}){
+        Fixture f;f.set("gyro.trigger_damping",GL_SIDE_LEFT);
+        CHECK(!f.info("gyro.trigger_damping_mode").visible); // no triggers reported yet
+        near(pull(f,0,0,step),1); // the first report is the rest position, not a pull
+        CHECK(f.info("gyro.trigger_damping_mode").visible&&f.info("gyro.trigger_damping_percent").visible);
+        near(pull(f,.5f,0,step),.5);
+        for(uint64_t t=step;t<300000000;t+=step)near(pull(f,.5f,0,step),1-.5*level(t*1e-6));
+        near(pull(f,0,0,step),.5);
+    }
+    Fixture noise;noise.set("gyro.trigger_damping",GL_SIDE_LEFT);
+    for(int i=0;i<5;++i)near(pull(noise,.2f),1);
+    for(float value:{.21f,.19f,.22f,.18f,.2f})near(pull(noise,value),1); // sensor noise is not a pull
+    Fixture stop;stop.set("gyro.trigger_damping",GL_SIDE_RIGHT);stop.set("gyro.trigger_damping_percent",100);
+    pull(stop,0);near(pull(stop,1,0),1);near(pull(stop,1,1),0); // only the chosen trigger; 100% stops the gyro
+    stop.set("gyro.trigger_damping_percent",0);near(pull(stop,1,0),1);
+    Fixture either;either.set("gyro.trigger_damping",GL_SIDE_EITHER);pull(either,0);near(pull(either,0,1),.5);
+    // Light press: while held past 10%, with hysteresis, then the same tail.
+    Fixture soft;soft.set("gyro.trigger_damping",GL_SIDE_LEFT);soft.set("gyro.trigger_damping_mode",GL_TRIGGER_DAMPING_SOFT);
+    pull(soft,0);near(pull(soft,.08f),1);near(pull(soft,.2f),.5);
+    for(int i=0;i<50;++i)near(pull(soft,.2f),.5);
+    near(pull(soft,.09f),.5);near(pull(soft,0),.5);
+    for(int ms=20;ms<=300;ms+=10)near(pull(soft,0),1-.5*level(ms));
+    Fixture full;full.set("gyro.trigger_damping",GL_SIDE_LEFT);full.set("gyro.trigger_damping_mode",GL_TRIGGER_DAMPING_FULL);
+    pull(full,0);near(pull(full,.9f),1);near(pull(full,1),.5);for(int i=0;i<50;++i)near(pull(full,1),.5);
+    // A trigger that switches the view (aim) keeps dampening through the change.
+    Fixture views;const gl_gameplay_context aim{2,"Aim","",1};CHECK(gl_register_gameplay_context(views.c,&aim)==GL_OK);
+    for(const auto& [key,value]:{std::pair{"context.1.gyro.trigger_damping",double(GL_SIDE_LEFT)},{"context.2.gyro.trigger_damping",double(GL_SIDE_LEFT)},
+        {"context.2.gyro.space",double(GL_SPACE_LOCAL_YAW)},{"context.2.sensitivity_x",2.0}})CHECK(gl_setting_set(views.c,key,value)==GL_OK);
+    pull(views,0);near(pull(views,1),.5);
+    CHECK(gl_set_gameplay_context_state(views.c,2,1,1)==GL_OK);near(pull(views,1),2*.5); // the aim view (2x) won
+    // Triggers that stop being reported dampen nothing.
+    Fixture gone;gone.set("gyro.trigger_damping",GL_SIDE_LEFT);pull(gone,0);near(pull(gone,1),.5);near(pull(gone,1,0,10000000,0),1);
+    CHECK(!gone.info("gyro.trigger_damping").visible);
+    const auto file=std::filesystem::temp_directory_path()/"gyrolib-trigger-damping.ini";
+    Fixture saved;saved.set("gyro.trigger_damping",GL_SIDE_EITHER);saved.set("gyro.trigger_damping_mode",GL_TRIGGER_DAMPING_FULL);
+    saved.set("gyro.trigger_damping_percent",75);CHECK(gl_save_settings(saved.c,file.string().c_str())==GL_OK);
+    Fixture loaded;CHECK(gl_load_settings(loaded.c,file.string().c_str())==GL_OK);pull(loaded,0);
+    near(loaded.info("gyro.trigger_damping").value,GL_SIDE_EITHER);near(loaded.info("gyro.trigger_damping_mode").value,GL_TRIGGER_DAMPING_FULL);
+    near(loaded.info("gyro.trigger_damping_percent").value,75);near(pull(loaded,0,1),.25);
+    std::filesystem::remove(file);
+    for(uint32_t n=0;n<gl_menu_choice_count(loaded.c,"context.1.gyro.trigger_damping_mode");++n){gl_choice choice{};
+        CHECK(gl_choice_at(loaded.c,"context.1.gyro.trigger_damping_mode",n,&choice)==GL_OK);CHECK(std::strcmp(choice.label,"?"));
+        CHECK(*gl_choice_description(loaded.c,"context.1.gyro.trigger_damping_mode",choice.value));}
+    CHECK(gl_menu_choice_count(loaded.c,"context.1.gyro.trigger_damping")==4);
+    for(const char* id:{"context.1.gyro.trigger_damping","context.1.gyro.trigger_damping_mode","context.1.gyro.trigger_damping_percent"})
+        CHECK(gl_setting_advanced_group(id)==GL_ADVANCED_SMOOTHING);
+}
 int main(){try{
     const auto run=[](const char* name,auto test){try{test();}catch(const std::exception& e){throw std::runtime_error(std::string(name)+": "+e.what());}};
     run("adaptive smoothing",adaptive_smoothing);run("world gravity direction",world_gravity_direction);
@@ -470,6 +528,6 @@ int main(){try{
     run("Yaw + Roll independent inversions",combined_axis_inversion);
     run("laser ray geometry",laser_ray_geometry);run("flick options",flick_options);run("calibration guard",calibration_guard);
     run("camera hooks",camera_hooks);run("metadata and persistence",metadata_and_persistence);
-    run("timed recenter",timed_recenter);
-    std::cout<<"Advanced motion: 13 synthetic regression groups passed\n";return 0;
+    run("timed recenter",timed_recenter);run("trigger damping",trigger_damping);
+    std::cout<<"Advanced motion: 14 synthetic regression groups passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

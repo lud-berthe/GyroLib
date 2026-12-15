@@ -34,7 +34,7 @@ void Motion::cancel() {
     stillness_.reset();still_time_=auto_error_=0;
 }
 void Motion::process(const gl_sample& s,const Settings& v,bool steam,bool menu,bool active,bool allow_calibration,
-                     gl_output& out,uint32_t track_axes) {
+                     gl_output& out,uint32_t track_axes,double gain) {
     if (steam) { diagnostics.calibration_state=GL_CAL_EXTERNAL; diagnostics.bias={}; }
     // Gravity must be re-observed after an acceleration outage. Local gyro
     // remains usable; ordinary activation changes never enter this branch.
@@ -170,7 +170,8 @@ void Motion::process(const gl_sample& s,const Settings& v,bool steam,bool menu,b
         sensitivity_y+=(v[FastSensY]-sensitivity_y)*blend;
     }
     const bool invert_x=v[Space]!=double(GL_SPACE_LOCAL_YAW_ROLL)&&v[InvertX];
-    const double vx=x*sensitivity_x*(invert_x?-1:1),vy=y*sensitivity_y*(v[InvertY]?-1:1);
+    // gain: trigger damping, after the curve so it scales the speed the player sees.
+    const double vx=x*sensitivity_x*gain*(invert_x?-1:1),vy=y*sensitivity_y*gain*(v[InvertY]?-1:1);
     const double remember=-std::expm1(-dt/.04);
     if(!(track_axes&GL_MOD_TRACK_X)){track_x_+=remember*(vx-track_x_);out.yaw_degrees+=vx*dt;}
     if(!(track_axes&GL_MOD_TRACK_Y)){track_y_+=remember*(vy-track_y_);out.pitch_degrees+=vy*dt;}

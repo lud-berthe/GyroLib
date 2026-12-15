@@ -4,6 +4,7 @@
 #include "sensor_clock.hpp"
 #include "delivery.hpp"
 #include "activation.hpp"
+#include "trigger_damping.hpp"
 #include "gyrolib/gyrolib.h"
 #include "flick.hpp"
 #ifdef _MSC_VER
@@ -87,7 +88,7 @@ public:
     double clock_scale()const{return clock_.scale();}
     bool clock_qualified()const{return clock_.qualified();}
     void process(const gl_sample&,const Settings&,bool steam,bool menu,bool active,bool allow_calibration,
-                 gl_output&,uint32_t track_axes=0);
+                 gl_output&,uint32_t track_axes=0,double gain=1);
 };
 struct GameplayContext {
     std::string label,description;
@@ -186,6 +187,7 @@ struct gl_context {
     gyrolib::Flick flick_touchpad;
     bool suppress_touchpad{},touchpad_pulse{};
     gyrolib::AnalogActivation stick_gate,trigger_gate;
+    gyrolib::TriggerDamping trigger_damping;
     gl_gyro_state gyro_state{};
     uint32_t modifiers{};
     int gyro_override{-1};

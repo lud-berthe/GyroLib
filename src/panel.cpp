@@ -310,7 +310,12 @@ void GL_CALL gl_panel_draw(gl_panel* p,float width,float height,float dpi) try {
                     parent_stem=ImGui::GetCursorScreenPos().x+button_width*.5f;
                     if(group){
                         const auto id=ImGui::GetID("advanced-open");auto* storage=ImGui::GetStateStorage();
-                        const bool expanded=storage->GetBool(id);
+                        // First shown: Smoothing opens by itself when trigger damping is on, so a saved
+                        // damping is not hidden. The user's toggle wins afterwards.
+                        bool engaged=false;
+                        if(group==GL_ADVANCED_SMOOTHING)for(uint32_t n=0;n<total&&!engaged;++n){gl_setting_info child{};gl_menu_tab_setting_at(c,tab.id,n,&child);
+                            engaged=child.value!=0&&!std::strcmp(base_key(child.id),"gyro.trigger_damping");}
+                        const bool expanded=*storage->GetIntRef(id,engaged?1:0)!=0;
                         if(ImGui::Button(expanded?"-###advanced-toggle":"+###advanced-toggle",ImVec2(button_width,0)))storage->SetBool(id,!expanded);
                         parent_bottom=ImGui::GetItemRectMax().y;
                         help(gl_text(c,group==GL_ADVANCED_SMOOTHING?"ui.advanced.smoothing":

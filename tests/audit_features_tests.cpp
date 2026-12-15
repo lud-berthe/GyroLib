@@ -287,7 +287,7 @@ static void all_menu_options(){
     const gl_flick_input flick{f.now,GL_FLICK_INPUT_STICK|GL_FLICK_INPUT_TOUCHPAD,0,0,0,0,0};
     CHECK(gl_submit_trigger_input(f.c,1,&triggers)==GL_OK);
     CHECK(gl_submit_flick_input(f.c,1,&flick)==GL_OK);
-    f.set("activation.button",3);f.set("activation.trigger",GL_SIDE_BOTH);
+    f.set("activation.button",3);f.set("activation.trigger",GL_SIDE_BOTH);f.set("gyro.trigger_damping",GL_SIDE_EITHER);
     f.set("activation.stick_deflection",GL_SIDE_BOTH);f.set("activation.temporary_invert",1);
     f.set("activation.trackball",1);f.set("gyro.smoothing_ms",25);
     f.set("gyro.acceleration",1);f.set("flick.snap",2);

@@ -140,7 +140,8 @@ bool valid_profile_value(int field,double value){
 extern "C" {
 uint32_t GL_CALL gl_setting_advanced_group(const char* id){
     const int field=resolved_field(id);
-    if(field==SmoothThreshold||field==Tightening||field==GyroDeadzone)return GL_ADVANCED_SMOOTHING;
+    if(field==SmoothThreshold||field==Tightening||field==GyroDeadzone||
+       field==DampingTrigger||field==DampingMode||field==DampingAmount)return GL_ADVANCED_SMOOTHING;
     if(advanced_calibration_setting(field))return GL_ADVANCED_CALIBRATION;
     if(field==RecenterMs)return GL_ADVANCED_RECENTER;
     if(field>=FastSensX&&field<=FastSpeed)return GL_ADVANCED_ACCELERATION;
@@ -236,6 +237,8 @@ int32_t GL_CALL gl_setting_at(const gl_context* c,uint32_t index,gl_setting_info
     }
     if(index==Trigger)out->visible=out->available=c->trigger_inputs().available!=0&&int(v[Activation])!=GL_ALWAYS;
     if(index==TriggerThreshold)out->visible=out->available=v[Trigger]!=0&&c->trigger_inputs().available!=0&&int(v[Activation])!=GL_ALWAYS;
+    if(index==DampingTrigger)out->visible=out->available=c->trigger_inputs().available!=0;
+    if(index==DampingMode||index==DampingAmount)out->visible=out->available=v[DampingTrigger]!=0&&c->trigger_inputs().available!=0;
     if(calibration_setting(index)){
         const auto* e=c->endpoint(c->active);
         out->visible=!e||e->info.source!=GL_SOURCE_STEAM;
@@ -442,11 +445,12 @@ int32_t GL_CALL gl_choice_at(const gl_context* c,const char* id,uint32_t index,g
             out->available=out->available&&!cursor&&
                 (index==GL_FLICK_ON?stick:index==GL_FLICK_TOUCHPAD?touchpad:index==GL_FLICK_BOTH?stick&&touchpad:false);
         }}
-    if((field>=Touchpad&&field<=Stick)||field==Trigger){
+    if((field>=Touchpad&&field<=Stick)||field==Trigger||field==DampingTrigger){
         const char* keys[]={"off","left","right","either","both"};key=keys[index];
-        const auto available=field==Trigger?c->trigger_inputs().available:family_cap(caps,field);out->available=side_available(available,index);
-        if(field==Trigger&&(index==GL_SIDE_LEFT||index==GL_SIDE_RIGHT)){out->label=gl_get_trigger_label(c,index==GL_SIDE_LEFT?GL_LEFT:GL_RIGHT);return GL_OK;}
-        if(field==Trigger&&(index==GL_SIDE_EITHER||index==GL_SIDE_BOTH)){
+        const bool trigger=field==Trigger||field==DampingTrigger;
+        const auto available=trigger?c->trigger_inputs().available:family_cap(caps,field);out->available=side_available(available,index);
+        if(trigger&&(index==GL_SIDE_LEFT||index==GL_SIDE_RIGHT)){out->label=gl_get_trigger_label(c,index==GL_SIDE_LEFT?GL_LEFT:GL_RIGHT);return GL_OK;}
+        if(trigger&&(index==GL_SIDE_EITHER||index==GL_SIDE_BOTH)){
             auto& label=c->trigger_pair_labels[index-GL_SIDE_EITHER];
             const auto composed=std::string(gl_get_trigger_label(c,GL_LEFT))+gl_text(c,index==GL_SIDE_EITHER?"button.or":"button.and")+gl_get_trigger_label(c,GL_RIGHT);
             if(label!=composed)label=composed;out->label=label.c_str();return GL_OK;
@@ -456,6 +460,7 @@ int32_t GL_CALL gl_choice_at(const gl_context* c,const char* id,uint32_t index,g
         if(field==Touchpad&&available==GL_SINGLE&&index==GL_SIDE_EITHER)key="on";
     }
     if(field==TemporaryInvertAxes||field==TrackballAxes){const char* keys[]={"axes.x","axes.y","axes.both"};key=keys[index];}
+    if(field==DampingMode){const char* keys[]={"damping.moving","damping.soft","damping.full"};key=keys[index];}
     if(field==StickEffect){const char* keys[]={"off","stick.disables","stick.enables"};key=keys[index];}
     if(field==Button||field==RecenterButton||field==TemporaryInvertButton||field==TrackballButton){
         if(index>32) {
@@ -487,6 +492,8 @@ const char* GL_CALL gl_choice_description(const gl_context* c,const char* id,dou
     if(field==Touchpad&&c->capabilities().touchpads==GL_SINGLE&&v==GL_SIDE_EITHER)key="choice.touchpad.single_on";
     if(field==Button&&v<=40)key=v?"choice.button.on":"choice.side.off";
     if(field==Trigger&&v<5){const char* keys[]={"choice.side.off","choice.trigger.left","choice.trigger.right","choice.side.either","choice.side.both"};key=keys[v];}
+    if(field==DampingTrigger&&v<4){const char* keys[]={"choice.side.off","choice.trigger.left","choice.trigger.right","choice.side.either"};key=keys[v];}
+    if(field==DampingMode&&v<3){const char* keys[]={"choice.damping.moving","choice.damping.soft","choice.damping.full"};key=keys[v];}
     if((field==TemporaryInvertAxes||field==TrackballAxes)&&v<3){const char* keys[]={"choice.axes.x","choice.axes.y","choice.axes.both"};key=keys[v];}
     if(field==TemporaryInvertButton&&v<=32)key=v?"description.TemporaryInvertButton":"choice.side.off";
     if(field==TrackballButton&&v<=32)key=v?"description.TrackballButton":"choice.side.off";
