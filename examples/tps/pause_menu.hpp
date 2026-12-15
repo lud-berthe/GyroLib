@@ -125,7 +125,9 @@ struct PauseMenu {
                 parent_stem=ImGui::GetCursorScreenPos().x+button_width*.5f;
                 if(group){
                     ImGui::PushID(s.id);const auto id=ImGui::GetID("advanced-open");
-                    auto* storage=ImGui::GetStateStorage();const bool expanded=storage->GetBool(id);
+                    // First shown, Smoothing opens by itself with trigger damping on; the user's toggle wins afterwards.
+                    const auto* damping=group==GL_ADVANCED_SMOOTHING?find("gyro.trigger_damping"):nullptr;
+                    auto* storage=ImGui::GetStateStorage();const bool expanded=*storage->GetIntRef(id,damping&&damping->value!=0)!=0;
                     ImGui::BeginDisabled(!s.available);
                     if(ImGui::Button(expanded?"-###advanced-toggle":"+###advanced-toggle",ImVec2(button_width,0)))storage->SetBool(id,!expanded);
                     parent_bottom=ImGui::GetItemRectMax().y;
