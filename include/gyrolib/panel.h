@@ -8,6 +8,11 @@ typedef struct gl_panel gl_panel;
 /* Static optional Dear ImGui frontend. Host owns the ImGui context, frame,
  * backend and renderer. Use the bundled version consistently; do not mix ABIs.
  * Functions never create windows, render, hook, or capture system inputs. */
+/* Adds the panel's font to the current ImGui context: the embedded scalable font,
+ * plus the Windows fonts with the Cyrillic and Chinese glyphs it lacks. Call it
+ * once, before adding other fonts. Optional: with a font of your own, the panel
+ * only offers the languages that font can draw. */
+void GL_CALL gl_panel_add_fonts(void);
 gl_panel* GL_CALL gl_panel_create(gl_context*,const char* utf8_settings_path);
 void GL_CALL gl_panel_destroy(gl_panel*);
 /* Forward host F1..F24 events as function_number=1..24. Only the configured

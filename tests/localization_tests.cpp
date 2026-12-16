@@ -18,6 +18,9 @@ int main() {
         {"de","InvertRoll","ROLLEN INVERTIEREN"},
         {"es","GyroEnabled","GIROSCOPIO"},
         {"it","GyroEnabled","GIROSCOPIO"},
+        {"ru","GyroEnabled","ГИРОСКОП"},
+        {"zh-CN","GyroEnabled","陀螺仪"},
+        {"zh-CN","warning.double","请在 Steam 中关闭陀螺仪转鼠标和陀螺仪转摇杆，以免视角重复移动。"},
         {"en","does.not.exist","?"},
         {"fr","","?"},
         {"en",nullptr,"?"}

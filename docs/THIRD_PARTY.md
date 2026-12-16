@@ -42,7 +42,7 @@ is not permission to redistribute arbitrary proprietary game or Steam components
 | HIDAPI in SDL | Vendored with release-3.4.22 | `third_party/SDL/HIDAPI-LICENSE.txt` (BSD-style alternative) |
 | Dear ImGui | 1.92.9b, core and SDL3/SDL renderer/DX12 backends | `third_party/imgui/LICENSE.txt` (MIT) |
 | Embedded fonts / stb | ProggyClean, ProggyForever, stb | `third_party/imgui/FONTS-LICENSE.txt`, `STB-LICENSE.txt` |
-| Localization | GyroLib catalogs for English, French, German, Spanish, Italian and Portuguese | Root MIT |
+| Localization | GyroLib catalogs for English, French, German, Spanish, Italian, Portuguese, Russian and Simplified Chinese | Root MIT |
 
 The independently written adaptive filters, tightening, flick options and Lean
 calculations follow mathematical descriptions linked in [motion processing](ADVANCED_MOTION.md#references-and-tests).

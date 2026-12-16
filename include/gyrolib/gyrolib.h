@@ -511,7 +511,7 @@ GL_API int32_t GL_CALL gl_choice_at(const gl_context*,const char* id,uint32_t in
 GL_API const char* GL_CALL gl_choice_description(const gl_context*,const char* id,double value);
 GL_API int32_t GL_CALL gl_action(gl_context*,const char* id);
 GL_API void GL_CALL gl_reset_settings(gl_context*);
-GL_API int32_t GL_CALL gl_set_language(gl_context*,const char* language); /* en/fr/de/es/it/pt */
+GL_API int32_t GL_CALL gl_set_language(gl_context*,const char* language); /* en/fr/de/es/it/pt/ru/zh-CN */
 GL_API const char* GL_CALL gl_get_language(const gl_context*);
 GL_API const char* GL_CALL gl_text(const gl_context*,const char* key); /* static lifetime */
 /* Optional panel shortcut: 1..24 means F1..F24; 0 disables keyboard opening.

@@ -322,7 +322,7 @@ static void all_menu_options(){
     CHECK(exposed.size()==expected.size());
     // All languages must supply both a label and help for each reachable option
     // and each selectable choice. Derived/retired choices stay nonselectable.
-    for(const char* language:{"en","fr","de","es","it","pt"}){
+    for(const char* language:{"en","fr","de","es","it","pt","ru","zh-CN"}){
         CHECK(gl_set_language(f.c,language)==GL_OK);
         for(uint64_t tab:{uint64_t(GL_TAB_GENERAL),uint64_t(2)})
             for(uint32_t i=0;i<gl_menu_tab_setting_count(f.c,tab);++i){gl_setting_info s{};
@@ -384,7 +384,7 @@ static void all_menu_options(){
     for(const auto& [id,s]:exposed){double value{};CHECK(gl_setting_get(reset.c,id.c_str(),&value)==GL_OK);near(value,s.default_value);}
     CHECK(gl_set_settings_path(f.c,"")==GL_OK);std::filesystem::remove(path);
     std::cout<<"Menu audit: "<<exposed.size()<<" current settings reachable, "<<edits
-        <<" edits round-tripped with view isolation, six languages and shared actions checked\n";
+        <<" edits round-tripped with view isolation, eight languages and shared actions checked\n";
 }
 int main(){try{stable_activity_and_local_only();activation_and_triggers();modifiers_and_safety();conditional_menu();gyro_off();trackball();shared_hold_activators();flick_cadence();persistence_and_menu();all_menu_options();
     std::cout<<"Gyro audit: activity, gyro-only sources, analog activation, modifiers, trackball, timed flick and persistence passed\n";return 0;

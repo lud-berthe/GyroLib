@@ -6,6 +6,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include "detail/panel_fonts.hpp"
 #include "detail/panel_help.hpp"
 #include "detail/panel_commands.hpp"
 #include "detail/panel_devices.hpp"
@@ -129,18 +130,31 @@ static void draw_header(gl_panel* p,float scale,bool& open){
     }
     ImGui::SetCursorPos(ImVec2(inset,8*scale));ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(title.c_str());if(shortened)help(shortcuts.c_str());
-    const char* languages[]={"English","Français","Deutsch","Español","Italiano","Português"};
-    const char* codes[]={"en","fr","de","es","it","pt"};
-    int language=0;for(int i=0;i<6;++i)if(std::strcmp(gl_get_language(c),codes[i])==0)language=i;
+    // probe: a glyph of that script; a language the host's font can't draw isn't offered.
+    constexpr struct {const char* code;const char* name;ImWchar probe;} languages[]={
+        {"en","English",'E'},{"fr","Français",'F'},{"de","Deutsch",'D'},{"es","Español",'E'},{"it","Italiano",'I'},
+        {"pt","Português",'P'},{"ru","Русский",0x0420},{"zh-CN","简体中文",0x4e2d}};
+    const auto* current=&languages[0];
+    for(const auto& language:languages)if(std::strcmp(gl_get_language(c),language.code)==0)current=&language;
     ImGui::SameLine(language_x);
     ImGui::SetNextItemWidth(language_width);
-    if(ImGui::Combo("##language",&language,languages,6))p->result=panel_command(p,{gyrolib_panel_detail::Language,codes[language]});
+    const bool choosing=ImGui::BeginCombo("##language",current->name);
+    if(choosing){
+        for(const auto& language:languages){
+            if(&language!=current&&!ImGui::GetFont()->IsGlyphInFont(language.probe))continue;
+            if(ImGui::Selectable(language.name,&language==current)&&&language!=current)
+                p->result=panel_command(p,{gyrolib_panel_detail::Language,language.code});
+            if(&language==current)ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
     help(gl_text(c,"ui.language"));
     ImGui::SameLine(0,gap);if(ImGui::Button("×##close",ImVec2(close_width,0)))open=false;
     help(gl_text(c,"ui.close"));
     ImGui::SetCursorPos(ImVec2(inset,bar_height+18*scale));
 }
 extern "C" {
+void GL_CALL gl_panel_add_fonts(void) {if(ImGui::GetCurrentContext())gyrolib_panel_detail::add_fonts();}
 gl_panel* GL_CALL gl_panel_create(gl_context* c,const char* path) {try{
     if(!c)return nullptr;
     auto* p=new gl_panel{c};

@@ -59,7 +59,7 @@ int save_change(gl_context* c){
 }
 bool known_language(const char* language){
     if(!language)return false;
-    for(const char* known:{"en","fr","de","es","it","pt"})if(std::strcmp(language,known)==0)return true;
+    for(const char* known:{"en","fr","de","es","it","pt","ru","zh-CN"})if(std::strcmp(language,known)==0)return true;
     return false;
 }
 const char* action_ids[]={"calibration.begin","calibration.cancel","settings.reset","settings.save","settings.recommended"};
@@ -524,7 +524,7 @@ void GL_CALL gl_reset_settings(gl_context* c) try {
 int32_t GL_CALL gl_set_language(gl_context* c,const char* language) try {
     if(!c||!language)return GL_INVALID;
     if(c->language==language)return GL_OK;
-    for(const char* known:{"en","fr","de","es","it","pt"})if(std::strcmp(language,known)==0){
+    if(known_language(language)){
         c->language=language;
         for(auto& [id,state]:c->gameplay_contexts) {
             for(int field=0;field<SettingCount;++field)if(profile_setting(field)){

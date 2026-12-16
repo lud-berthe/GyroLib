@@ -1,6 +1,7 @@
 // Exercise the host-owned widgets using actual ImGui mouse/keyboard/gamepad
-// events. This test has no dependency on gyrolib_panel or its implementation.
+// events. This test has no dependency on gyrolib_panel; it only borrows its fonts.
 #include "../examples/tps/pause_menu.hpp"
+#include "../src/detail/panel_fonts.hpp"
 #include <gyrolib/gyrolib.hpp>
 #include <gyrolib/runtime.h>
 #define SDL_MAIN_HANDLED
@@ -23,7 +24,7 @@ int main(int argc,char** argv){
     auto* window=SDL_CreateWindow("Native gyro menu test",1024,720,SDL_WINDOW_HIDDEN);
     auto* renderer=window?SDL_CreateRenderer(window,nullptr):nullptr;if(!renderer)return 2;
     int result=0;
-    ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.Fonts->AddFontDefaultVector();
+    ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;gyrolib_panel_detail::add_fonts();
     io.DisplaySize={1024,720};io.DeltaTime=1.f/60;io.ConfigFlags|=ImGuiConfigFlags_NavEnableKeyboard|ImGuiConfigFlags_NavEnableGamepad;
     ImGui_ImplSDLRenderer3_Init(renderer);io.BackendFlags|=ImGuiBackendFlags_HasGamepad;
     const auto path=std::filesystem::absolute("native-menu-test.ini");
@@ -49,7 +50,7 @@ int main(int argc,char** argv){
         key(ImGuiKey_DownArrow,native);key(ImGuiKey_Enter,native);frame(native);
         require(host.paused&&host.gyro_menu&&!gl_panel_open(c.get()),"keyboard must open host gyro settings without the F10 panel");
         require(gl_get_menu_key(c.get())==0,"native menu must work with the library shortcut disabled");
-        for(const char* language:{"en","fr","de","es","it","pt"}){
+        for(const char* language:{"en","fr","de","es","it","pt","ru","zh-CN"}){
             gl_set_language(c.get(),language);frame(native);frame(native);
             auto* w=ImGui::FindWindowByName("Pause###DemoPause");require(w&&w->Active,"native menu did not render");
             require(w->Pos.x>=0&&w->Pos.y>=0&&w->Pos.x+w->Size.x<=1024&&w->Pos.y+w->Size.y<=720,"native window exceeded viewport");
@@ -69,7 +70,7 @@ int main(int argc,char** argv){
         gl_setting_set(c.get(),"context.101.gyro.activation",GL_HOLD_DISABLE);
         gl_setting_set(c.get(),"context.101.activation.temporary_invert",1);
         gl_setting_set(c.get(),"context.101.activation.trackball",1);
-        for(int size=0;size<2;++size)for(const char* language:{"en","fr","de","es","it","pt"})for(int group=0;group<5;++group){
+        for(int size=0;size<2;++size)for(const char* language:{"en","fr","de","es","it","pt","ru","zh-CN"})for(int group=0;group<5;++group){
             io.DisplaySize=size?ImVec2(3840,2160):ImVec2(1024,720);
             SDL_SetWindowSize(window,int(io.DisplaySize.x),int(io.DisplaySize.y));
             gl_set_language(c.get(),language);frame(native);
@@ -294,7 +295,7 @@ int main(int argc,char** argv){
         for(int i=0;i<40;++i)frame(native);
         gl_diagnostics diagnostics{};gl_get_diagnostics(c.get(),&diagnostics);
         require(diagnostics.source==GL_SOURCE_STEAM,"Steam motion source did not qualify");
-        for(const char* language:{"en","fr","de","es","it","pt"}){
+        for(const char* language:{"en","fr","de","es","it","pt","ru","zh-CN"}){
             gl_set_language(c.get(),language);frame(native);frame(native);
             auto* w=ImGui::FindWindowByName("Pause###DemoPause");
             require(w&&w->ScrollMax.y==0&&w->ScrollMax.x==0,"native Steam calibration message exceeded the footer");

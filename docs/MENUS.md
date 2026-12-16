@@ -197,7 +197,9 @@ allocators and backends. A second context alone does not isolate incompatible AB
 The autonomous [DX12 frontend](OVERLAY.md) already provides that isolation.
 
 1. Create the ImGui context, platform/renderer backends and scalable font. The demo
-   uses `io.Fonts->AddFontDefaultVector()`; retain its font notices.
+   uses `gl_panel_add_fonts()`: ImGui's embedded vector font (retain its notices) plus
+   the Windows fonts with the Cyrillic and Chinese glyphs it lacks. With your own font,
+   the panel only offers the languages that font can draw.
 2. Enable keyboard and gamepad navigation.
 3. Create the panel after settings initialization with `gl_panel_create(context, NULL)`.
    Forward UI events to the ImGui backend and F1..F24 events to

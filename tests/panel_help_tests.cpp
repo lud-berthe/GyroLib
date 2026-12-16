@@ -20,7 +20,7 @@ int main(int argc,char** argv){
     const bool capture=argc>1&&std::strcmp(argv[1],"--capture")==0;
     if(!SDL_Init(SDL_INIT_VIDEO))return 1;
     bool ok=true;
-    for(int size=0;size<2;++size)for(const char* language:{"en","fr","de","es","it","pt"}){
+    for(int size=0;size<2;++size)for(const char* language:{"en","fr","de","es","it","pt","ru","zh-CN"}){
         const int width=size?3840:1024,height=size?2160:720;const float scale=size?2.f:1.f;
         auto* window=SDL_CreateWindow("GyroLib help regression",width,height,SDL_WINDOW_HIDDEN);
         auto* renderer=window?SDL_CreateRenderer(window,nullptr):nullptr;if(!renderer)return 2;
@@ -33,7 +33,7 @@ int main(int argc,char** argv){
         gl_register_endpoint(context.get(),&endpoint);gl_select_device(context.get(),1);
         gl_set_host_capabilities(context.get(),GL_HOST_NATIVE_STICK_SUPPRESSION|GL_HOST_NATIVE_TOUCHPAD_SUPPRESSION|GL_HOST_LONG_PRESS_BLOCKING);
         auto* panel=gl_panel_create(context.get(),nullptr);
-        ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.Fonts->AddFontDefaultVector();
+        ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;gl_panel_add_fonts();
         io.ConfigFlags|=ImGuiConfigFlags_NavEnableKeyboard;
         io.DisplaySize=ImVec2(float(width),float(height));io.DeltaTime=1.f/60;
         ImGui_ImplSDLRenderer3_Init(renderer);
