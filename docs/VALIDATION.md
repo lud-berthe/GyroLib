@@ -8,6 +8,20 @@ new game's hook correctness or input-to-photon latency.
 
 ## Latest SDK results
 
+Release **1.5.0**, 17 December 2026, passed **58/58** bundled DLL, **58/58**
+full static and **24/24** core static tests on Windows x64 Release. The three
+relocated SDKs passed **28/28** independent checks. The installed demo and the
+1.4.2 demo both passed their smoke tests with the 1.5.0 DLL.
+
+The DLL retains all 156 exports from 1.4.2 and adds `gl_set_text_language`
+and `gl_get_text_language`. A 1.4.2 test profile kept its language and sensitivity
+with damping off. Damping settings survived a round trip through 1.4.2 with
+French selected. That older version rejected a profile saved in Simplified
+Chinese. A Latin-only Pause font exercised the English fallback, picker filtering
+and restoration of the host's temporary language. The Windows regression test
+found the Wine patch's UTF-16 marker in the bundled SDL binary. The wireless
+puck still needs physical testing under Proton.
+
 Release **1.4.2**, 9 December 2026, passed **58/58** bundled DLL, **58/58**
 full static and **24/24** core static tests on Windows x64 Release. The three
 relocated SDKs passed **28/28** independent checks. The installed demo also
@@ -250,14 +264,13 @@ operations over 46 persisted view fields, comparing values and inheritance
 metadata after each save/load. These operations belong to tests, not separate
 CTest entries.
 
-Six catalogs contain 322 texts each. Catalog tests compare all 1,932 translations
-with the public API; font checks cover every character. F10/native layouts run in
-all six languages at 1024×720 and 3840×2160. View names supplied by a mod are outside
-those catalogs. Since 1.4.2, Russian and Simplified Chinese bring this to eight
-catalogs of 350 texts, all covered by the same checks on a Windows machine that has
-Consolas and Microsoft YaHei; the glyph check skips a language whose system font is
-missing. Availability checks disable settings without a controller, preserve
-preferences, restore them on reconnect and exclude unrelated gyro companions.
+As of 1.5.0, eight catalogs contain 350 texts each, including Russian and
+Simplified Chinese. Catalog tests compare all 2,800 entries with the public API.
+Font checks cover every character and skip languages whose system font is missing.
+F10 and native layouts run at 1024×720 and 3840×2160. View names supplied by a mod
+are outside those catalogs. Availability checks disable settings without a
+controller, preserve preferences, restore them on reconnect and exclude
+unrelated gyro companions.
 
 Motion gain coverage includes 901 synthetic cases and 128 virtual SDL cases.
 They test software gain/direction, not a physical sensor's scale. Calibration

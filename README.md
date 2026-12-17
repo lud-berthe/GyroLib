@@ -4,10 +4,10 @@ GyroLib is a C++ library for adding controller gyro to game mods. It provides a
 C API and a C++ wrapper, with a core independent of the game engine and renderer.
 Integrate the supplied `gyrolib.dll` using the SDK headers and examples.
 
-**Version 1.4.2.** Tested on Windows x64/MSVC.
+**Version 1.5.0.** Tested on Windows x64/MSVC.
 Linux and Proton remain unvalidated.
 
-[Download DLL, SDK or demo](https://github.com/lud-berthe/GyroLib/releases/tag/v1.4.2)
+[Download DLL, SDK or demo](https://github.com/lud-berthe/GyroLib/releases/tag/v1.5.0)
 · [Release notes](docs/RELEASE_NOTES.md)
 
 ## What GyroLib handles
@@ -16,7 +16,7 @@ Linux and Proton remain unvalidated.
   selection. SDL has priority; an optional Steam Input reader can supply a
   fallback through the host's initialized Steam Input service.
 - **Motion:** gyro spaces, sensitivity, activation, calibration, smoothing,
-  acceleration and flick stick or touchpad rotation.
+  trigger damping, acceleration and flick stick or touchpad rotation.
 - **Steam Input mouse:** pass through, block or convert movement to the active
   camera or cursor through a supported Windows input bridge.
 - **View profiles:** separate settings for cameras and cursors, inheritance

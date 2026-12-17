@@ -32,7 +32,7 @@ open physical controllers.
 
 ## Steam shortcut and touchpad mouse
 
-Unreleased: the bundled demo declares its SDL window with
+The bundled demo declares its SDL window with
 `gl_sdl_attach_window`. Add `gyrolib_demo.exe` as a non-Steam game and use a Steam
 layout with the touchpad mapped to mouse. For a compatible Steam-managed
 controller, **Steam Input mouse** appears at the end of each view's settings:
@@ -93,6 +93,11 @@ F10 or Back + Start opens the supplied panel. Pause → Gyro settings opens
 host-owned widgets built from the same public model. Both expose the view tabs, inheritance, activators,
 filters, flick, calibration and reset/recommendations, and both autosave.
 The native screen remains accessible when `ui.menu_key=` disables F10.
+
+Each menu offers the languages supported by its own font. If you choose
+Simplified Chinese in F10 and the Pause font lacks Chinese characters, Pause
+shows the gyro settings in English. Opening Pause leaves your F10 choice intact.
+Choosing another language explicitly in either menu updates the shared preference.
 
 Esc or the controller's east button closes a dropdown first, then returns to
 Pause. Gameplay and the inventory cursor stay suspended while settings are open.

@@ -2,17 +2,35 @@
 
 [Documentation](INDEX.md) / Maintenance
 
-## Unreleased
+## 1.5.0 — 17 December 2026
 
-- The panel is also available in Russian (`ru`) and Simplified Chinese (`zh-CN`).
-  Their glyphs come from fonts installed with Windows, so the DLL ships no new font.
-- New `gl_panel_add_fonts()` for hosts of the static panel: it adds the embedded font
-  and those Windows fonts. A host that keeps its own font only gets the languages that
-  font can draw; the panel is drawn in English while the selected one is not among them.
-- New `gl_set_text_language()`: texts in another language without changing the saved one.
-  `gl_get_text_language()` returns that override, which the panel keeps.
-- An unknown `ui.language` no longer rejects the whole `gyrolib.ini`. GyroLib 1.4.2 and
-  earlier still do: before going back to them, pick one of their six languages.
+- **Trigger damping** reduces unwanted camera movement when you pull or release
+  a trigger. It is off by default. When the controller reports trigger input,
+  open **Smoothing** for a view to choose the trigger, strength and activation
+  mode. Even a quick press between frames counts. Hosts that supply trigger
+  input directly should submit each report to `gl_submit_trigger_input()`.
+- **Russian and Simplified Chinese** (`ru` and `zh-CN`) bring the panel to eight
+  languages. The two new languages use fonts installed on Windows. The demo's
+  Pause menu and F10 check their own fonts independently. If Pause needs to
+  display English, F10 can still use the saved language.
+- **Steam Controller (2026)** detection now handles the wireless puck's HID
+  interface number under Wine. The bundled SDL includes the upstream fix.
+  The regression test runs on Windows. Proton still needs a hardware check.
+- Static panel hosts can call `gl_panel_add_fonts()` to load the embedded font
+  and available system fonts. Use `gl_set_text_language()` to change the display
+  language temporarily. Both menus restore any previous override returned by
+  `gl_get_text_language()` after drawing.
+- An unknown `ui.language` no longer prevents other settings from loading.
+  Before downgrading to 1.4.2 or earlier, select one of the six older languages.
+
+Close the game and replace `gyrolib.dll`. Keep your existing `gyrolib.ini` and
+license notices. ABI 1 and INI schema 0.2.0 are unchanged. Mods using the new
+text language functions need the 1.5.0 DLL or later.
+
+Thanks to [gfgerard](https://github.com/gfgerard) for
+[PR #6](https://github.com/lud-berthe/GyroLib/pull/6),
+[PR #7](https://github.com/lud-berthe/GyroLib/pull/7) and
+[PR #8](https://github.com/lud-berthe/GyroLib/pull/8).
 
 ## 1.4.2 — 9 December 2026
 
