@@ -544,6 +544,7 @@ int32_t GL_CALL gl_set_text_language(gl_context* c,const char* language) try {
     if(c->text_language==wanted)return GL_OK;
     c->text_language=wanted;translate_views(c);return GL_OK;
 } catch (...) {return GL_LIMIT;}
+const char* GL_CALL gl_get_text_language(const gl_context* c){return c&&!c->text_language.empty()?c->text_language.c_str():nullptr;}
 const char* GL_CALL gl_text(const gl_context* c,const char* key) {
     return translate(!c?std::string_view("en"):c->text_language.empty()?c->language:c->text_language,key);
 }

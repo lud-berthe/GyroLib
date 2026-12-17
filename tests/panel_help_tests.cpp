@@ -50,6 +50,18 @@ static bool english_fallback(){
         }
         ok&=!std::strcmp(gl_get_language(c),language)&&label()==translated&&translated.find("SENSITIVITY")==std::string::npos;
         if(!ok)std::printf("English fallback failed for %s\n",language);
+        // The host's own text override outlives the panel, whether it can be drawn or not.
+        for(const char* text_language:{"fr",language}){
+            gl_set_text_language(c,text_language);const auto overridden=label();
+            const std::string expected=std::strcmp(text_language,"fr")?"SENSITIVITY X":gl_text(c,"SensitivityX");
+            ImGui_ImplSDLRenderer3_NewFrame();ImGui::NewFrame();ImGui::LogToBuffer();gl_panel_draw(panel,1024,720,1);
+            const std::string drawn=GImGui->LogBuffer.c_str();ImGui::LogFinish();ImGui::Render();
+            // Distinguish a kept override from one cleared back to the same language.
+            gl_set_language(c,"de");const bool kept=label()==overridden;gl_set_language(c,language);
+            if(!kept||drawn.find(expected)==std::string::npos){
+                std::printf("Text override %s lost or not drawn with %s selected\n",text_language,language);ok=false;}
+            gl_set_text_language(c,nullptr);
+        }
         ImGui_ImplSDLRenderer3_Shutdown();ImGui::DestroyContext();gl_panel_destroy(panel);
     }
     SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);return ok;

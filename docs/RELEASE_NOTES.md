@@ -10,6 +10,7 @@
   and those Windows fonts. A host that keeps its own font only gets the languages that
   font can draw; the panel is drawn in English while the selected one is not among them.
 - New `gl_set_text_language()`: texts in another language without changing the saved one.
+  `gl_get_text_language()` returns that override, which the panel keeps.
 - An unknown `ui.language` no longer rejects the whole `gyrolib.ini`. GyroLib 1.4.2 and
   earlier still do: before going back to them, pick one of their six languages.
 

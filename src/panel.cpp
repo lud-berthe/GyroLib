@@ -104,16 +104,22 @@ struct PanelLanguage {const char* code;const char* name;ImWchar probe;};
 constexpr PanelLanguage panel_languages[]={
     {"en","English",'E'},{"fr","Français",'F'},{"de","Deutsch",'D'},{"es","Español",'E'},{"it","Italiano",'I'},
     {"pt","Português",'P'},{"ru","Русский",0x0420},{"zh-CN","简体中文",0x4e2d}};
-static const PanelLanguage& panel_language(const gl_context* c){
-    for(const auto& language:panel_languages)if(std::strcmp(gl_get_language(c),language.code)==0)return language;
+static const PanelLanguage& panel_language(const char* code){
+    for(const auto& language:panel_languages)if(std::strcmp(code,language.code)==0)return language;
     return panel_languages[0];
 }
 static bool drawable(const PanelLanguage& language){return ImGui::GetFont()->IsGlyphInFont(language.probe);}
-// Draws in English while the font lacks the selected language, which stays saved.
+// Draws in English while the font lacks the language of the texts. The selected
+// language stays saved and the host gets its own text override back.
 struct ReadableTexts {
-    gl_context* context{};
-    explicit ReadableTexts(gl_context* c){if(!drawable(panel_language(c))&&gl_set_text_language(c,"en")==GL_OK)context=c;}
-    ~ReadableTexts(){if(context)gl_set_text_language(context,nullptr);}
+    gl_context* context{};std::string previous;
+    explicit ReadableTexts(gl_context* c){
+        const char* override_language=gl_get_text_language(c);
+        if(drawable(panel_language(override_language?override_language:gl_get_language(c))))return;
+        if(override_language)previous=override_language;
+        if(gl_set_text_language(c,"en")==GL_OK)context=c;
+    }
+    ~ReadableTexts(){if(context)gl_set_text_language(context,previous.empty()?nullptr:previous.c_str());}
     ReadableTexts(const ReadableTexts&)=delete;ReadableTexts& operator=(const ReadableTexts&)=delete;
 };
 static void draw_header(gl_panel* p,float scale,bool& open){
@@ -147,7 +153,7 @@ static void draw_header(gl_panel* p,float scale,bool& open){
     }
     ImGui::SetCursorPos(ImVec2(inset,8*scale));ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(title.c_str());if(shortened)help(shortcuts.c_str());
-    const auto* current=&panel_language(c);
+    const auto* current=&panel_language(gl_get_language(c));
     const auto name=[](const PanelLanguage& language){return drawable(language)?language.name:language.code;};
     ImGui::SameLine(language_x);
     ImGui::SetNextItemWidth(language_width);
