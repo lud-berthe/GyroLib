@@ -207,6 +207,7 @@ if(GL_BUILD_OVERLAY)
         third_party/imgui/backends src)
     target_compile_definitions(gyrolib_overlay_objects PRIVATE GL_BUILD
         IMGUI_USER_CONFIG="detail/overlay_imgui_config.hpp"
+        gl_panel_add_fonts=gl_overlay_private_panel_add_fonts
         gl_panel_create=gl_overlay_private_panel_create gl_panel_destroy=gl_overlay_private_panel_destroy
         gl_panel_function_key=gl_overlay_private_panel_function_key gl_panel_draw=gl_overlay_private_panel_draw
         gl_panel_last_result=gl_overlay_private_panel_last_result gyrolib_panel_detail=gyrolib_overlay_panel_detail)

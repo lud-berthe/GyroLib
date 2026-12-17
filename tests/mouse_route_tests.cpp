@@ -136,7 +136,7 @@ int main()try{
     CHECK(!state.route.raw(state.now+2,0,false,0,20,0));CHECK(!state.route.raw(state.now+3,0,false,0,20,0));
     CHECK(state.route.raw(state.now+4,0,false,0,20,0));tick();CHECK(metadata().visible);near(output.yaw_degrees,1); // Block keeps gyro
     gl_setting_info last{};CHECK(gl_menu_tab_setting_at(c,2,gl_menu_tab_setting_count(c,2)-1,&last)==GL_OK);CHECK(!std::strcmp(last.id,key));
-    for(const char* lang:{"en","fr","de","es","it","pt"}){CHECK(gl_set_language(c,lang)==GL_OK);
+    for(const char* lang:{"en","fr","de","es","it","pt","ru","zh-CN"}){CHECK(gl_set_language(c,lang)==GL_OK);
         CHECK(std::strcmp(metadata().label,"?")!=0);CHECK(gl_choice_count(key)==3);
         for(unsigned i=0;i<3;++i){gl_choice choice{};CHECK(gl_choice_at(c,key,i,&choice)==GL_OK);CHECK(choice.available);CHECK(std::strcmp(choice.label,"?")!=0);CHECK(std::strlen(gl_choice_description(c,key,i))>5);}
     }

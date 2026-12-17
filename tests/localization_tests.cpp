@@ -18,6 +18,9 @@ int main() {
         {"de","InvertRoll","ROLLEN INVERTIEREN"},
         {"es","GyroEnabled","GIROSCOPIO"},
         {"it","GyroEnabled","GIROSCOPIO"},
+        {"ru","GyroEnabled","ГИРОСКОП"},
+        {"zh-CN","GyroEnabled","陀螺仪"},
+        {"zh-CN","warning.double","请在 Steam 中关闭陀螺仪转鼠标和陀螺仪转摇杆，以免视角重复移动。"},
         {"en","does.not.exist","?"},
         {"fr","","?"},
         {"en",nullptr,"?"}
@@ -37,6 +40,14 @@ int main() {
             ok=false;
         }
     }
+    // A text override changes the texts, never the selected language.
+    const auto text=[&](const char* expected){return std::strcmp(gl_text(context,"GyroEnabled"),expected)==0;};
+    ok&=!gl_get_text_language(nullptr)&&!gl_get_text_language(context);
+    ok&=gl_set_language(context,"ru")==GL_OK&&gl_set_text_language(context,"en")==GL_OK&&text("GYROSCOPE")&&
+        std::strcmp(gl_get_text_language(context),"en")==0&&
+        std::strcmp(gl_get_language(context),"ru")==0&&gl_set_text_language(context,"xx")==GL_INVALID&&text("GYROSCOPE")&&
+        gl_set_language(context,"de")==GL_OK&&text("GYROSCOPE")&&gl_set_text_language(context,nullptr)==GL_OK&&text("GYROSKOP")&&
+        !gl_get_text_language(context);
     gl_destroy(context);
     return ok?0:1;
 }

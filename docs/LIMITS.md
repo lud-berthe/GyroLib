@@ -20,8 +20,10 @@ not certify every controller, transport or host game.
   AUTO cannot distinguish 10-bit SDR from HDR10 solely from an HDR monitor;
   use the host's known color space when available. The vendored SDL development
   package is Windows x64.
-- Library translations cover six catalogs; the mod translates its own view labels.
-  Six native-speaker reviews have not been performed.
+- Library translations cover eight catalogs; the mod translates its own view labels.
+  None has had a native-speaker review. Russian and Simplified Chinese need fonts
+  installed with Windows (Consolas, Microsoft YaHei or their fallbacks); without
+  them the panel does not offer those languages and is drawn in English.
 
 ## Controllers and Steam
 

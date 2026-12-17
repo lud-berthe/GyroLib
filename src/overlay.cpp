@@ -288,7 +288,7 @@ int32_t GL_CALL gl_overlay_dx12_init(gl_overlay* o,const gl_overlay_dx12_desc* d
     if(!o->imgui)return cleanup(fail("ImGui allocation",GL_LIMIT));
     ContextScope scope(o->imgui);auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;
     io.ConfigFlags=ImGuiConfigFlags_NavEnableKeyboard|ImGuiConfigFlags_NavEnableGamepad|ImGuiConfigFlags_NoMouseCursorChange;
-    io.Fonts->AddFontDefaultVector();io.BackendPlatformName="gyrolib_win32_forwarded";ImGui::StyleColorsDark();
+    gl_panel_add_fonts();io.BackendPlatformName="gyrolib_win32_forwarded";ImGui::StyleColorsDark();
     ImGui_ImplDX12_InitInfo info{};info.Device=o->device.Get();info.CommandQueue=o->queue.Get();info.NumFramesInFlight=sc.BufferCount;
     info.RTVFormat=o->hdr?DXGI_FORMAT_R8G8B8A8_UNORM:sc.Format;info.SrvDescriptorHeap=o->srv.Get();info.UserData=o;
     info.SrvDescriptorAllocFn=[](ImGui_ImplDX12_InitInfo* i,D3D12_CPU_DESCRIPTOR_HANDLE* cpu,D3D12_GPU_DESCRIPTOR_HANDLE* gpu){

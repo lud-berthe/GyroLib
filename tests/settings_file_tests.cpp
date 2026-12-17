@@ -46,6 +46,11 @@ int main() try {
         CHECK(gl_load_settings(c.get(),path.c_str())==GL_INVALID);CHECK(gl_get_menu_key(c.get())==0);
         double value{};gl_setting_get(c.get(),"context.1.sensitivity_x",&value);CHECK(value==6);
     }
+    // A language saved by a newer release keeps the current one and every other setting.
+    CHECK(gl_set_language(c.get(),"de")==GL_OK);
+    write(fs::u8path(path),"schema=0.2.0\nui.language=xx-YY\ncontext.1.sensitivity_x=8\n");
+    CHECK(gl_load_settings(c.get(),path.c_str())==GL_OK);CHECK(std::string(gl_get_language(c.get()))=="de");
+    {double loaded{};gl_setting_get(c.get(),"context.1.sensitivity_x",&loaded);CHECK(loaded==8);}
     write(fs::u8path(path),"schema=0.2.0\nui.menu_key= f24 \n");
     CHECK(gl_load_settings(c.get(),path.c_str())==GL_OK);CHECK(gl_get_menu_key(c.get())==24);CHECK(gl_get_gamepad_menu_shortcut(c.get())==1);
     write(fs::u8path(path),"schema=0.2.0\ncontext.1.sensitivity_x=7\n");

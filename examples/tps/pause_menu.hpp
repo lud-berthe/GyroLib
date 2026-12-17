@@ -309,10 +309,10 @@ struct PauseMenu {
         }else{
             if(ImGui::Button(text(c,"Back","Retour")))host.gyro_menu=false;
             ImGui::SameLine();ImGui::TextUnformatted(text(c,"GYRO SETTINGS","RÉGLAGES GYRO"));
-            const char* codes[]={"en","fr","de","es","it","pt"};const char* labels[]={"English","Français","Deutsch","Español","Italiano","Português"};
-            int language=0;for(int i=0;i<6;++i)if(!std::strcmp(gl_get_language(c),codes[i]))language=i;
+            const char* codes[]={"en","fr","de","es","it","pt","ru","zh-CN"};const char* labels[]={"English","Français","Deutsch","Español","Italiano","Português","Русский","简体中文"};
+            int language=0;for(int i=0;i<8;++i)if(!std::strcmp(gl_get_language(c),codes[i]))language=i;
             ImGui::SameLine(ImGui::GetWindowWidth()-190*scale);ImGui::SetNextItemWidth(165*scale);
-            if(ImGui::Combo("##language",&language,labels,6))result=gl_set_language(c,codes[language]);
+            if(ImGui::Combo("##language",&language,labels,8))result=gl_set_language(c,codes[language]);
             ImGui::Separator();controllers(c);
             if(gyro_profile_widgets::controller_connected(c)){
             if(!gl_menu_tab_setting_count(c,tab_id)){gl_menu_tab tab{};if(gl_menu_tab_at(c,0,&tab)==GL_OK)tab_id=tab.id;select_tab=true;}

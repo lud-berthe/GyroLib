@@ -162,6 +162,7 @@ struct gl_context {
     uint32_t host_capabilities{};
     uint32_t output_target=GL_OUTPUT_CAMERA;
     std::string language="en";
+    std::string text_language; // temporary override of the texts; empty = language
     uint32_t menu_key=10;
     bool gamepad_menu_shortcut=true,menu_chord_armed=false;
     uint64_t menu_chord_device=0,menu_chord_endpoint=0,menu_chord_sample=0,menu_chord_update=0;

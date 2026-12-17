@@ -68,7 +68,7 @@ int main(int argc,char** argv){
     gyrolib::Context context;if(!declare_test_view(context.get()))return 5;
     auto* reader=gl_sdl_create(context.get(),1);
     auto* panel=gl_panel_create(context.get(),nullptr);if(!reader||!panel)return 1;
-    ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.Fonts->AddFontDefaultVector();
+    ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;gl_panel_add_fonts();
     io.ConfigFlags|=ImGuiConfigFlags_NavEnableKeyboard|ImGuiConfigFlags_NavEnableGamepad;
     ImGui_ImplSDL3_InitForSDLRenderer(window,renderer);ImGui_ImplSDLRenderer3_Init(renderer);demo_ui_gamepad(nullptr);
     VirtualPad pad;bool opened=false,closed=false,ready=false,moving=false,navigation=false,stopped=false;int result=0;

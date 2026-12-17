@@ -107,7 +107,7 @@ int main(int argc,char** argv){
         std::snprintf(e.name,sizeof(e.name),"Simulated gyro (arrow keys)");gl_register_endpoint(context.get(),&e);gl_select_device(context.get(),e.physical_id);
     }
     auto* panel=gl_panel_create(context.get(),nullptr);if(!panel)return 2;
-    IMGUI_CHECKVERSION();ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.Fonts->AddFontDefaultVector();
+    IMGUI_CHECKVERSION();ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;gl_panel_add_fonts();
     // The demo owns OS cursor visibility; ImGui must not restore it during gameplay.
     io.ConfigFlags|=ImGuiConfigFlags_NavEnableKeyboard|ImGuiConfigFlags_NavEnableGamepad|ImGuiConfigFlags_NoMouseCursorChange;
     ImGui::StyleColorsDark();ImGui_ImplSDL3_InitForSDLRenderer(window,renderer);ImGui_ImplSDLRenderer3_Init(renderer);demo_ui_gamepad(nullptr);

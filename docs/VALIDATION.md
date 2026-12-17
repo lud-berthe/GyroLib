@@ -253,7 +253,10 @@ CTest entries.
 Six catalogs contain 322 texts each. Catalog tests compare all 1,932 translations
 with the public API; font checks cover every character. F10/native layouts run in
 all six languages at 1024×720 and 3840×2160. View names supplied by a mod are outside
-those catalogs. Availability checks disable settings without a controller, preserve
+those catalogs. Since 1.4.2, Russian and Simplified Chinese bring this to eight
+catalogs of 350 texts, all covered by the same checks on a Windows machine that has
+Consolas and Microsoft YaHei; the glyph check skips a language whose system font is
+missing. Availability checks disable settings without a controller, preserve
 preferences, restore them on reconnect and exclude unrelated gyro companions.
 
 Motion gain coverage includes 901 synthetic cases and 128 virtual SDL cases.

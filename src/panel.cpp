@@ -6,6 +6,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include "detail/panel_fonts.hpp"
 #include "detail/panel_help.hpp"
 #include "detail/panel_commands.hpp"
 #include "detail/panel_devices.hpp"
@@ -98,6 +99,29 @@ static void draw_calibration_options(gl_panel* p,const std::vector<gl_setting_in
         ImGui::EndPopup();
     }
 }
+// probe: a glyph of that script, to tell whether the host's font can draw it.
+struct PanelLanguage {const char* code;const char* name;ImWchar probe;};
+constexpr PanelLanguage panel_languages[]={
+    {"en","English",'E'},{"fr","Français",'F'},{"de","Deutsch",'D'},{"es","Español",'E'},{"it","Italiano",'I'},
+    {"pt","Português",'P'},{"ru","Русский",0x0420},{"zh-CN","简体中文",0x4e2d}};
+static const PanelLanguage& panel_language(const char* code){
+    for(const auto& language:panel_languages)if(std::strcmp(code,language.code)==0)return language;
+    return panel_languages[0];
+}
+static bool drawable(const PanelLanguage& language){return ImGui::GetFont()->IsGlyphInFont(language.probe);}
+// Draws in English while the font lacks the language of the texts. The selected
+// language stays saved and the host gets its own text override back.
+struct ReadableTexts {
+    gl_context* context{};std::string previous;
+    explicit ReadableTexts(gl_context* c){
+        const char* override_language=gl_get_text_language(c);
+        if(drawable(panel_language(override_language?override_language:gl_get_language(c))))return;
+        if(override_language)previous=override_language;
+        if(gl_set_text_language(c,"en")==GL_OK)context=c;
+    }
+    ~ReadableTexts(){if(context)gl_set_text_language(context,previous.empty()?nullptr:previous.c_str());}
+    ReadableTexts(const ReadableTexts&)=delete;ReadableTexts& operator=(const ReadableTexts&)=delete;
+};
 static void draw_header(gl_panel* p,float scale,bool& open){
     auto* c=p->context;
     const float inset=22*scale,bar_height=ImGui::GetFrameHeight()+16*scale;
@@ -129,18 +153,27 @@ static void draw_header(gl_panel* p,float scale,bool& open){
     }
     ImGui::SetCursorPos(ImVec2(inset,8*scale));ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(title.c_str());if(shortened)help(shortcuts.c_str());
-    const char* languages[]={"English","Français","Deutsch","Español","Italiano","Português"};
-    const char* codes[]={"en","fr","de","es","it","pt"};
-    int language=0;for(int i=0;i<6;++i)if(std::strcmp(gl_get_language(c),codes[i])==0)language=i;
+    const auto* current=&panel_language(gl_get_language(c));
+    const auto name=[](const PanelLanguage& language){return drawable(language)?language.name:language.code;};
     ImGui::SameLine(language_x);
     ImGui::SetNextItemWidth(language_width);
-    if(ImGui::Combo("##language",&language,languages,6))p->result=panel_command(p,{gyrolib_panel_detail::Language,codes[language]});
+    const bool choosing=ImGui::BeginCombo("##language",name(*current));
+    if(choosing){
+        for(const auto& language:panel_languages){
+            if(&language!=current&&!drawable(language))continue;
+            if(ImGui::Selectable(name(language),&language==current)&&&language!=current)
+                p->result=panel_command(p,{gyrolib_panel_detail::Language,language.code});
+            if(&language==current)ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
     help(gl_text(c,"ui.language"));
     ImGui::SameLine(0,gap);if(ImGui::Button("×##close",ImVec2(close_width,0)))open=false;
     help(gl_text(c,"ui.close"));
     ImGui::SetCursorPos(ImVec2(inset,bar_height+18*scale));
 }
 extern "C" {
+void GL_CALL gl_panel_add_fonts(void) {try{if(ImGui::GetCurrentContext())gyrolib_panel_detail::add_fonts();}catch(...){}}
 gl_panel* GL_CALL gl_panel_create(gl_context* c,const char* path) {try{
     if(!c)return nullptr;
     auto* p=new gl_panel{c};
@@ -157,6 +190,7 @@ int32_t GL_CALL gl_panel_last_result(const gl_panel* p){return p?p->result:GL_IN
 void GL_CALL gl_panel_draw(gl_panel* p,float width,float height,float dpi) try {
     if(!p||!gl_panel_open(p->context)||!ImGui::GetCurrentContext())return;
     auto* c=p->context;
+    const ReadableTexts readable(c);
     uint32_t opening_context{};const auto opening=gl_get_panel_opening(c,&opening_context);
     if(opening!=p->opening){
         p->opening=opening;p->selected_tab=uint64_t(opening_context)+1;p->select_tab=true;

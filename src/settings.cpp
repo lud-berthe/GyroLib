@@ -59,7 +59,7 @@ int save_change(gl_context* c){
 }
 bool known_language(const char* language){
     if(!language)return false;
-    for(const char* known:{"en","fr","de","es","it","pt"})if(std::strcmp(language,known)==0)return true;
+    for(const char* known:{"en","fr","de","es","it","pt","ru","zh-CN"})if(std::strcmp(language,known)==0)return true;
     return false;
 }
 const char* action_ids[]={"calibration.begin","calibration.cancel","settings.reset","settings.save","settings.recommended"};
@@ -222,7 +222,7 @@ int32_t GL_CALL gl_setting_at(const gl_context* c,uint32_t index,gl_setting_info
     }
     const auto& v=*values;
     const auto& d=definitions[index];out->id=d.id;out->label=gl_text(c,d.key);
-    out->description=translate(c->language,d.description);
+    out->description=gl_text(c,d.description);
     out->unit=d.unit;out->type=d.type;out->value=v[index];out->minimum=d.min;
     out->maximum=d.max;out->step=d.step;out->default_value=d.def;
     auto caps=c->capabilities();
@@ -521,21 +521,33 @@ void GL_CALL gl_reset_settings(gl_context* c) try {
     }
     c->settings_save_result=save_change(c);
 } catch (...) {if(c)c->settings_save_result=GL_LIMIT;}
+static void translate_views(gl_context* c){
+    for(auto& [id,state]:c->gameplay_contexts) {
+        for(int field=0;field<SettingCount;++field)if(profile_setting(field)){
+            state.setting_labels[field]=state.label+" / "+gl_text(c,definitions[field].key);
+            state.setting_descriptions[field]=gl_text(c,definitions[field].description);
+        }
+    }
+}
 int32_t GL_CALL gl_set_language(gl_context* c,const char* language) try {
     if(!c||!language)return GL_INVALID;
     if(c->language==language)return GL_OK;
-    for(const char* known:{"en","fr","de","es","it","pt"})if(std::strcmp(language,known)==0){
+    if(known_language(language)){
         c->language=language;
-        for(auto& [id,state]:c->gameplay_contexts) {
-            for(int field=0;field<SettingCount;++field)if(profile_setting(field)){
-                state.setting_labels[field]=state.label+" / "+gl_text(c,definitions[field].key);
-                state.setting_descriptions[field]=gl_text(c,definitions[field].description);
-            }
-        }
+        translate_views(c);
         c->emit(GL_EVENT_CONTEXT,2);return save_change(c);}
     return GL_INVALID;
 } catch (...) {return GL_LIMIT;}
-const char* GL_CALL gl_text(const gl_context* c,const char* key) {return translate(c?std::string_view(c->language):std::string_view("en"),key);}
+int32_t GL_CALL gl_set_text_language(gl_context* c,const char* language) try {
+    if(!c||(language&&!known_language(language)))return GL_INVALID;
+    const std::string wanted=language?language:"";
+    if(c->text_language==wanted)return GL_OK;
+    c->text_language=wanted;translate_views(c);return GL_OK;
+} catch (...) {return GL_LIMIT;}
+const char* GL_CALL gl_get_text_language(const gl_context* c){return c&&!c->text_language.empty()?c->text_language.c_str():nullptr;}
+const char* GL_CALL gl_text(const gl_context* c,const char* key) {
+    return translate(!c?std::string_view("en"):c->text_language.empty()?c->language:c->text_language,key);
+}
 const char* GL_CALL gl_get_language(const gl_context* c){return c?c->language.c_str():"en";}
 int32_t GL_CALL gl_set_menu_key(gl_context* c,uint32_t key) try {
     if(!c||key>24)return GL_INVALID;
@@ -576,8 +588,10 @@ int32_t GL_CALL gl_load_settings(gl_context* c,const char* path) try {
     values.erase(schema);
     std::string language=c->language;
     if(auto it=values.find("ui.language");it!=values.end()){
-        if(!known_language(it->second.c_str()))return GL_INVALID;
-        language=it->second;values.erase(it);
+        // A newer release may have saved a language this one lacks: keep the
+        // current one instead of refusing every other setting in the file.
+        if(known_language(it->second.c_str()))language=it->second;
+        values.erase(it);
     }
     uint32_t menu_key=10; // An absent key uses F10; an empty value disables it.
     if(auto it=values.find("ui.menu_key");it!=values.end()){

@@ -18,7 +18,7 @@ int main(int argc,char** argv)try{
     CHECK(gl_runtime_prepare()==GL_OK);
 #endif
     SDL_SetMainReady();CHECK(SDL_Init(SDL_INIT_VIDEO));
-    for(const auto size:{ImVec2(1024,720),ImVec2(1600,1100),ImVec2(3840,2160)})for(const char* lang:{"en","fr","de","es","it","pt"}){
+    for(const auto size:{ImVec2(1024,720),ImVec2(1600,1100),ImVec2(3840,2160)})for(const char* lang:{"en","fr","de","es","it","pt","ru","zh-CN"}){
         auto* window=SDL_CreateWindow("GyroLib panel preview",int(size.x),int(size.y),SDL_WINDOW_HIDDEN);CHECK(window);
         auto* renderer=SDL_CreateRenderer(window,nullptr);CHECK(renderer);
         gyrolib::Context context;auto* c=context.get();gl_set_language(c,lang);
@@ -42,7 +42,7 @@ int main(int argc,char** argv)try{
         for(const auto* key:options)CHECK(!visible(key));
         auto* panel=gl_panel_create(c,nullptr);CHECK(panel);gl_set_panel_open(c,1);
         ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.DisplaySize=size;io.DeltaTime=1.f/60;
-        io.Fonts->AddFontDefaultVector();CHECK(ImGui_ImplSDLRenderer3_Init(renderer));
+        gl_panel_add_fonts();CHECK(ImGui_ImplSDLRenderer3_Init(renderer));
         auto draw=[&]{update();ImGui_ImplSDLRenderer3_NewFrame();ImGui::NewFrame();gl_panel_draw(panel,size.x,size.y,1);ImGui::Render();
             for(auto* w:GImGui->Windows)if(w->Active&&!(w->Flags&ImGuiWindowFlags_ChildWindow)&&!(w->Flags&ImGuiWindowFlags_Tooltip)){
                 CHECK(w->Pos.x>=0&&w->Pos.y>=0&&w->Pos.x+w->Size.x<=size.x&&w->Pos.y+w->Size.y<=size.y);
@@ -83,5 +83,5 @@ int main(int argc,char** argv)try{
         CHECK(gl_set_endpoint_steam_input(c,1,0)==GL_OK);c->virtual_mouse=nullptr;draw();draw();CHECK(!visible("context.1.input.steam_mouse"));CHECK(child->ContentSize.y==before_mouse);
         ImGui_ImplSDLRenderer3_Shutdown();ImGui::DestroyContext();gl_panel_destroy(panel);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);
     }
-    SDL_Quit();std::puts("Recenter expansion and Steam calibration replacement: six languages, three sizes passed");return 0;
+    SDL_Quit();std::puts("Recenter expansion and Steam calibration replacement: eight languages, three sizes passed");return 0;
 }catch(const std::exception& e){std::fprintf(stderr,"%s\n",e.what());return 1;}

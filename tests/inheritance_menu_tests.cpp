@@ -27,7 +27,7 @@ int main(int argc,char** argv)try{
             gl_set_gameplay_context_state(c,tps::AimSniper,1,1);gl_host_state state{};state.focused=state.camera_allowed=1;gl_output output{};CHECK(gl_update(c,now,&state,&output)==GL_OK);};
         for(int n=0;n<4;++n)update();auto* panel=gl_panel_create(c,nullptr);CHECK(panel);
         if(!native)gl_panel_function_key(panel,10,1,0);
-        ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.Fonts->AddFontDefaultVector();
+        ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;gl_panel_add_fonts();
         io.ConfigFlags|=ImGuiConfigFlags_NavEnableKeyboard|ImGuiConfigFlags_NavEnableGamepad;
         io.DisplaySize={1024,720};io.DeltaTime=1.f/60;ImGui_ImplSDLRenderer3_Init(renderer);io.BackendFlags|=ImGuiBackendFlags_HasGamepad;
         const auto frame=[&]{update();ImGui_ImplSDLRenderer3_NewFrame();ImGui::NewFrame();
@@ -36,7 +36,7 @@ int main(int argc,char** argv)try{
         const auto key=[&](ImGuiKey k){io.AddKeyEvent(k,true);frame();io.AddKeyEvent(k,false);frame();};
         const auto root_window=[&]{return ImGui::FindWindowByName(native?"Pause###DemoPause":"GyroLib###GyroLibPanel");};
         const auto child_window=[&]()->ImGuiWindow*{for(auto* w:GImGui->Windows)if(w->Active&&std::strstr(w->Name,native?"NativeRows":"/Settings"))return w;return nullptr;};
-        for(int size:{0,1})for(const char* language:{"en","fr","de","es","it","pt"}){
+        for(int size:{0,1})for(const char* language:{"en","fr","de","es","it","pt","ru","zh-CN"}){
             io.DisplaySize=size?ImVec2(3840,2160):ImVec2(1024,720);SDL_SetWindowSize(window,int(io.DisplaySize.x),int(io.DisplaySize.y));
             gl_set_language(c,language);frame();frame();frame();auto* root=root_window();auto* child=child_window();CHECK(root&&child);
             CHECK(root->ScrollMax.y==0);CHECK(child->ScrollMax.x==0);

@@ -101,8 +101,8 @@ int32_t GL_CALL gl_register_gameplay_context(gl_context* c,const gl_gameplay_con
     }
     for(int field=0;field<SettingCount;++field)if(profile_setting(field)) {
         pending.setting_ids[field]=profile_key(info->id,field);
-        pending.setting_labels[field]=pending.label+" / "+translate(c->language,definitions[field].key);
-        pending.setting_descriptions[field]=translate(c->language,definitions[field].description);
+        pending.setting_labels[field]=pending.label+" / "+gl_text(c,definitions[field].key);
+        pending.setting_descriptions[field]=gl_text(c,definitions[field].description);
     }
     c->context_settings.try_emplace(info->id,defaults());
     c->gameplay_contexts.insert_or_assign(info->id,std::move(pending));
