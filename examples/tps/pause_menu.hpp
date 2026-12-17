@@ -4,6 +4,7 @@
 #include <imgui.h>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace tps {
@@ -14,9 +15,35 @@ struct PauseMenu {
     bool opened{},select_tab=true;
     int32_t result=GL_OK;
 
-    static const char* text(gl_context* c,const char* en,const char* fr){
-        return std::strcmp(gl_get_language(c),"fr")==0?fr:en;
+    struct Language {
+        const char* code;
+        const char* name;
+        ImWchar probe;
+        bool drawable() const {return ImGui::GetFont()->IsGlyphInFont(probe);}
+    };
+    static constexpr Language languages[]={
+        {"en","English",'E'},{"fr","Français",u'é'},{"de","Deutsch",u'ü'},{"es","Español",u'ñ'},
+        {"it","Italiano",u'à'},{"pt","Português",u'ê'},{"ru","Русский",u'Р'},{"zh-CN","简体中文",u'中'}
+    };
+    static const Language* drawable_language(const char* code){
+        for(const auto& lang:languages)
+            if(!std::strcmp(code,lang.code)&&lang.drawable())return &lang;
+        return nullptr;
     }
+    // The host and F10 can have different fonts. Keep the fallback local to Pause.
+    struct MenuText {
+        gl_context* restore{};
+        std::string previous;
+        explicit MenuText(gl_context* c){
+            const char* current=gl_get_text_language(c);
+            if(drawable_language(current?current:gl_get_language(c)))return;
+            if(current)previous=current;
+            if(gl_set_text_language(c,"en")==GL_OK)restore=c;
+        }
+        ~MenuText(){if(restore)gl_set_text_language(restore,previous.empty()?nullptr:previous.c_str());}
+        MenuText(const MenuText&)=delete;
+        MenuText& operator=(const MenuText&)=delete;
+    };
     static void help(const char* description){
         if(!description||!*description||(!ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)&&!ImGui::IsItemFocused()))return;
         const float wrap=std::min(28*ImGui::GetFontSize(),ImGui::GetIO().DisplaySize.x-64);
@@ -301,18 +328,29 @@ struct PauseMenu {
         if(entering)ImGui::SetNextWindowFocus();
         ImGui::Begin("Pause###DemoPause",nullptr,ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings);
         ImGui::BeginDisabled(!focused||gl_panel_open(c));
+        const char* current=gl_get_text_language(c);
+        const auto* language=drawable_language(current?current:gl_get_language(c));
+        const auto text=[&](const char* en,const char* fr){return language&&!std::strcmp(language->code,"fr")?fr:en;};
         if(!host.gyro_menu){
             ImGui::TextUnformatted("PAUSE");ImGui::Separator();
-            if(ImGui::Button(text(c,"Resume","Reprendre"),ImVec2(-1,48*scale)))host.paused=false;
+            if(ImGui::Button(text("Resume","Reprendre"),ImVec2(-1,48*scale)))host.paused=false;
             if(entering)ImGui::SetItemDefaultFocus();
-            if(ImGui::Button(text(c,"Gyro settings","Réglages gyro"),ImVec2(-1,48*scale))){host.gyro_menu=true;select_tab=true;}
+            if(ImGui::Button(text("Gyro settings","Réglages gyro"),ImVec2(-1,48*scale))){host.gyro_menu=true;select_tab=true;}
         }else{
-            if(ImGui::Button(text(c,"Back","Retour")))host.gyro_menu=false;
-            ImGui::SameLine();ImGui::TextUnformatted(text(c,"GYRO SETTINGS","RÉGLAGES GYRO"));
-            const char* codes[]={"en","fr","de","es","it","pt","ru","zh-CN"};const char* labels[]={"English","Français","Deutsch","Español","Italiano","Português","Русский","简体中文"};
-            int language=0;for(int i=0;i<8;++i)if(!std::strcmp(gl_get_language(c),codes[i]))language=i;
+            if(ImGui::Button(text("Back","Retour")))host.gyro_menu=false;
+            ImGui::SameLine();ImGui::TextUnformatted(text("GYRO SETTINGS","RÉGLAGES GYRO"));
             ImGui::SameLine(ImGui::GetWindowWidth()-190*scale);ImGui::SetNextItemWidth(165*scale);
-            if(ImGui::Combo("##language",&language,labels,8))result=gl_set_language(c,codes[language]);
+            const auto* selected_language=drawable_language(gl_get_language(c));
+            if(ImGui::BeginCombo("##language",selected_language?selected_language->name:languages[0].name)){
+                for(const auto& option:languages){
+                    if(!option.drawable())continue;
+                    const bool selected=selected_language==&option;
+                    if(ImGui::Selectable(option.name,selected)&&!selected)result=gl_set_language(c,option.code);
+                    if(selected)ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
+            const MenuText menu_text(c);
             ImGui::Separator();controllers(c);
             if(gyro_profile_widgets::controller_connected(c)){
             if(!gl_menu_tab_setting_count(c,tab_id)){gl_menu_tab tab{};if(gl_menu_tab_at(c,0,&tab)==GL_OK)tab_id=tab.id;select_tab=true;}

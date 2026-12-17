@@ -25,6 +25,7 @@ int main(int argc,char** argv){
     auto* renderer=window?SDL_CreateRenderer(window,nullptr):nullptr;if(!renderer)return 2;
     int result=0;
     ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;gyrolib_panel_detail::add_fonts();
+    auto* latin=io.Fonts->AddFontDefaultVector();
     io.DisplaySize={1024,720};io.DeltaTime=1.f/60;io.ConfigFlags|=ImGuiConfigFlags_NavEnableKeyboard|ImGuiConfigFlags_NavEnableGamepad;
     ImGui_ImplSDLRenderer3_Init(renderer);io.BackendFlags|=ImGuiBackendFlags_HasGamepad;
     const auto path=std::filesystem::absolute("native-menu-test.ini");
@@ -50,6 +51,43 @@ int main(int argc,char** argv){
         key(ImGuiKey_DownArrow,native);key(ImGuiKey_Enter,native);frame(native);
         require(host.paused&&host.gyro_menu&&!gl_panel_open(c.get()),"keyboard must open host gyro settings without the F10 panel");
         require(gl_get_menu_key(c.get())==0,"native menu must work with the library shortcut disabled");
+        // A game may have only a Latin font even when the separate panel supports more.
+        std::string drawn;
+        const auto read_menu=[&]{
+            ImGui::LogToBuffer();native();drawn=GImGui->LogBuffer.c_str();ImGui::LogFinish();
+        };
+        const auto latin_menu=[&]{ImGui::PushFont(latin,0);read_menu();ImGui::PopFont();};
+        for(const char* language:{"ru","zh-CN"}){
+            require(gl_set_language(c.get(),language)==GL_OK,"set panel language");
+            const std::string translated=gl_text(c.get(),"SensitivityX");
+            frame(latin_menu);frame(latin_menu);
+            require(drawn.find("SENSITIVITY X")!=std::string::npos,"native menu needs a readable fallback");
+            require(!std::strcmp(gl_get_language(c.get()),language)&&gl_text(c.get(),"SensitivityX")==translated,
+                "native fallback changed the preference or leaked into the next frontend");
+            if(io.Fonts->Fonts[0]->IsGlyphInFont(language[0]=='r'?u'Р':u'中')){
+                frame(read_menu);
+                require(drawn.find(translated)!=std::string::npos,"switching fonts must restore the selected language");
+            }
+            require(gl_set_text_language(c.get(),"fr")==GL_OK,"set readable host override");
+            const std::string french=gl_text(c.get(),"SensitivityX");
+            frame(latin_menu);
+            require(drawn.find(french)!=std::string::npos,"native menu must respect a readable host override");
+            require(gl_set_language(c.get(),"en")==GL_OK&&gl_set_text_language(c.get(),language)==GL_OK,
+                "set host override unavailable in the native font");
+            frame(latin_menu);
+            const char* restored=gl_get_text_language(c.get());
+            require(drawn.find("SENSITIVITY X")!=std::string::npos&&restored&&!std::strcmp(restored,language)&&
+                !std::strcmp(gl_get_language(c.get()),"en"),"native fallback must restore the host override");
+            require(gl_set_text_language(c.get(),nullptr)==GL_OK&&gl_set_language(c.get(),language)==GL_OK,
+                "restore saved language for picker");
+        }
+        auto* pause=ImGui::FindWindowByName("Pause###DemoPause");
+        require(pause&&pause->Active,"native language picker window missing");
+        io.AddMousePosEvent(pause->Pos.x+pause->Size.x-100,pause->Pos.y+34);frame(latin_menu);
+        io.AddMouseButtonEvent(0,true);frame(latin_menu);io.AddMouseButtonEvent(0,false);frame(latin_menu);frame(latin_menu);
+        require(drawn.find("Français")!=std::string::npos&&drawn.find("Русский")==std::string::npos&&
+            drawn.find("简体中文")==std::string::npos,"native picker must offer only drawable languages");
+        key(ImGuiKey_Escape,latin_menu);
         for(const char* language:{"en","fr","de","es","it","pt","ru","zh-CN"}){
             gl_set_language(c.get(),language);frame(native);frame(native);
             auto* w=ImGui::FindWindowByName("Pause###DemoPause");require(w&&w->Active,"native menu did not render");

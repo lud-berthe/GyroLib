@@ -28,6 +28,13 @@ The demo's Pause → Gyro settings is a native-menu example in
 calling `gl_panel_draw`. `examples/native_menu.c` shows model enumeration in C.
 F10 or Back + Start opens the separate supplied panel. Both edit the same context.
 
+Filter the language picker against the font used by each menu. In the demo,
+Pause uses English when its font cannot display the current text language.
+It copies any override returned by `gl_get_text_language`, calls
+`gl_set_text_language(context, "en")` for the gyro settings and restores the
+previous override on exit. Only an explicit selection calls `gl_set_language`.
+This lets F10 keep Chinese even when the game uses a Latin-only font.
+
 Every opening selects the view active at that moment, whether triggered by the
 keyboard, controller or API. Changing tabs while the panel is open keeps that
 selection until the next opening. Custom frontends can use
