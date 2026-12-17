@@ -2,6 +2,17 @@
 
 [Documentation](INDEX.md) / Maintenance
 
+## Unreleased
+
+- The panel is also available in Russian (`ru`) and Simplified Chinese (`zh-CN`).
+  Their glyphs come from fonts installed with Windows, so the DLL ships no new font.
+- New `gl_panel_add_fonts()` for hosts of the static panel: it adds the embedded font
+  and those Windows fonts. A host that keeps its own font only gets the languages that
+  font can draw; the panel is drawn in English while the selected one is not among them.
+- New `gl_set_text_language()`: texts in another language without changing the saved one.
+- An unknown `ui.language` no longer rejects the whole `gyrolib.ini`. GyroLib 1.4.2 and
+  earlier still do: before going back to them, pick one of their six languages.
+
 ## 1.4.2 — 9 December 2026
 
 - The bundled SDL now exposes stick touch and grip sensors on the 2026 Steam

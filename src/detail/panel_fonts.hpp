@@ -8,36 +8,42 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
-#include <initializer_list>
+#include <functional>
+#include <cstring>
+#include <mutex>
 #include <string>
 #endif
 namespace gyrolib_panel_detail {
 #ifdef _WIN32
-struct FontFile {void* data{};int size{};};
-// First of these files in the Windows font folder, mapped read-only until the
-// process ends: Chinese fonts are ~20 MB and only the pages in use are read.
-inline FontFile map_system_font(std::initializer_list<const wchar_t*> names){
+struct SystemFont {const wchar_t* name;std::once_flag once{};void* data{};int size{};};
+// Maps a file of the Windows font folder read-only until the process ends:
+// Chinese fonts are ~20 MB and only the pages in use are read.
+inline void map_system_font(SystemFont& font){
     wchar_t windows[MAX_PATH];const auto length=GetWindowsDirectoryW(windows,MAX_PATH);
-    if(!length||length>=MAX_PATH)return {};
-    for(const auto* name:names){
-        const auto path=std::wstring(windows)+L"\\Fonts\\"+name;
-        const auto file=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,0,nullptr);
-        if(file==INVALID_HANDLE_VALUE)continue;
-        LARGE_INTEGER size{};void* view=nullptr;
-        if(GetFileSizeEx(file,&size)&&size.QuadPart>100&&size.QuadPart<=0x7fffffff)
-            if(const auto mapping=CreateFileMappingW(file,nullptr,PAGE_READONLY,0,0,nullptr)){
-                view=MapViewOfFile(mapping,FILE_MAP_READ,0,0,0);CloseHandle(mapping);
-            }
-        CloseHandle(file);
-        if(view)return {view,static_cast<int>(size.QuadPart)};
-    }
-    return {};
+    if(!length||length>=MAX_PATH)return;
+    const auto path=std::wstring(windows)+L"\\Fonts\\"+font.name;
+    const auto file=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,0,nullptr);
+    if(file==INVALID_HANDLE_VALUE)return;
+    LARGE_INTEGER size{};
+    if(GetFileSizeEx(file,&size)&&size.QuadPart>100&&size.QuadPart<=0x7fffffff)
+        if(const auto mapping=CreateFileMappingW(file,nullptr,PAGE_READONLY,0,0,nullptr)){
+            font.data=MapViewOfFile(mapping,FILE_MAP_READ,0,0,0);font.size=static_cast<int>(size.QuadPart);CloseHandle(mapping);
+            // ImGui asserts on data that is not a TrueType font or collection.
+            if(font.data&&std::memcmp(font.data,"\0\1\0\0",4)&&std::memcmp(font.data,"ttcf",4)){UnmapViewOfFile(font.data);font.data=nullptr;}
+        }
+    CloseHandle(file);
 }
-// scale: matches the glyph size of the embedded font.
-inline void merge_font(const FontFile& file,float scale){
-    if(!file.data)return;
-    ImFontConfig config;config.MergeMode=true;config.FontDataOwnedByAtlas=false;config.ExtraSizeScale=scale;
-    ImGui::GetIO().Fonts->AddFontFromMemoryTTF(file.data,file.size,0,&config);
+// Merges fonts into the last added one until it has the glyph `probe`, skipping
+// missing or invalid files. scale: matches the glyph size of the embedded font.
+template<size_t N> void merge_script(SystemFont(&fonts)[N],ImWchar probe,float scale){
+    auto* atlas=ImGui::GetIO().Fonts;
+    for(auto& font:fonts){
+        std::call_once(font.once,map_system_font,std::ref(font));
+        if(!font.data)continue;
+        ImFontConfig config;config.MergeMode=true;config.FontDataOwnedByAtlas=false;config.ExtraSizeScale=scale;
+        const auto* merged=atlas->AddFontFromMemoryTTF(font.data,font.size,0,&config);
+        if(merged&&atlas->Fonts.back()->IsGlyphInFont(probe))return;
+    }
 }
 #endif
 // The embedded font covers Latin only. Windows' own fonts supply the rest, so
@@ -45,9 +51,9 @@ inline void merge_font(const FontFile& file,float scale){
 inline void add_fonts(){
     ImGui::GetIO().Fonts->AddFontDefaultVector();
 #ifdef _WIN32
-    static const FontFile cyrillic=map_system_font({L"consola.ttf",L"cour.ttf",L"arial.ttf"});
-    static const FontFile chinese=map_system_font({L"msyh.ttc",L"msyh.ttf",L"simhei.ttf",L"simsun.ttc"});
-    merge_font(cyrillic,1.06f);merge_font(chinese,1.18f);
+    static SystemFont cyrillic[]={{L"consola.ttf"},{L"cour.ttf"},{L"arial.ttf"}};
+    static SystemFont chinese[]={{L"msyh.ttc"},{L"msyh.ttf"},{L"simhei.ttf"},{L"simsun.ttc"}};
+    merge_script(cyrillic,0x0420,1.06f);merge_script(chinese,0x4e2d,1.18f);
 #endif
 }
 }

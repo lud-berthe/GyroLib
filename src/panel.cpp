@@ -99,6 +99,23 @@ static void draw_calibration_options(gl_panel* p,const std::vector<gl_setting_in
         ImGui::EndPopup();
     }
 }
+// probe: a glyph of that script, to tell whether the host's font can draw it.
+struct PanelLanguage {const char* code;const char* name;ImWchar probe;};
+constexpr PanelLanguage panel_languages[]={
+    {"en","English",'E'},{"fr","Français",'F'},{"de","Deutsch",'D'},{"es","Español",'E'},{"it","Italiano",'I'},
+    {"pt","Português",'P'},{"ru","Русский",0x0420},{"zh-CN","简体中文",0x4e2d}};
+static const PanelLanguage& panel_language(const gl_context* c){
+    for(const auto& language:panel_languages)if(std::strcmp(gl_get_language(c),language.code)==0)return language;
+    return panel_languages[0];
+}
+static bool drawable(const PanelLanguage& language){return ImGui::GetFont()->IsGlyphInFont(language.probe);}
+// Draws in English while the font lacks the selected language, which stays saved.
+struct ReadableTexts {
+    gl_context* context{};
+    explicit ReadableTexts(gl_context* c){if(!drawable(panel_language(c))&&gl_set_text_language(c,"en")==GL_OK)context=c;}
+    ~ReadableTexts(){if(context)gl_set_text_language(context,nullptr);}
+    ReadableTexts(const ReadableTexts&)=delete;ReadableTexts& operator=(const ReadableTexts&)=delete;
+};
 static void draw_header(gl_panel* p,float scale,bool& open){
     auto* c=p->context;
     const float inset=22*scale,bar_height=ImGui::GetFrameHeight()+16*scale;
@@ -130,19 +147,15 @@ static void draw_header(gl_panel* p,float scale,bool& open){
     }
     ImGui::SetCursorPos(ImVec2(inset,8*scale));ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(title.c_str());if(shortened)help(shortcuts.c_str());
-    // probe: a glyph of that script; a language the host's font can't draw isn't offered.
-    constexpr struct {const char* code;const char* name;ImWchar probe;} languages[]={
-        {"en","English",'E'},{"fr","Français",'F'},{"de","Deutsch",'D'},{"es","Español",'E'},{"it","Italiano",'I'},
-        {"pt","Português",'P'},{"ru","Русский",0x0420},{"zh-CN","简体中文",0x4e2d}};
-    const auto* current=&languages[0];
-    for(const auto& language:languages)if(std::strcmp(gl_get_language(c),language.code)==0)current=&language;
+    const auto* current=&panel_language(c);
+    const auto name=[](const PanelLanguage& language){return drawable(language)?language.name:language.code;};
     ImGui::SameLine(language_x);
     ImGui::SetNextItemWidth(language_width);
-    const bool choosing=ImGui::BeginCombo("##language",current->name);
+    const bool choosing=ImGui::BeginCombo("##language",name(*current));
     if(choosing){
-        for(const auto& language:languages){
-            if(&language!=current&&!ImGui::GetFont()->IsGlyphInFont(language.probe))continue;
-            if(ImGui::Selectable(language.name,&language==current)&&&language!=current)
+        for(const auto& language:panel_languages){
+            if(&language!=current&&!drawable(language))continue;
+            if(ImGui::Selectable(name(language),&language==current)&&&language!=current)
                 p->result=panel_command(p,{gyrolib_panel_detail::Language,language.code});
             if(&language==current)ImGui::SetItemDefaultFocus();
         }
@@ -154,7 +167,7 @@ static void draw_header(gl_panel* p,float scale,bool& open){
     ImGui::SetCursorPos(ImVec2(inset,bar_height+18*scale));
 }
 extern "C" {
-void GL_CALL gl_panel_add_fonts(void) {if(ImGui::GetCurrentContext())gyrolib_panel_detail::add_fonts();}
+void GL_CALL gl_panel_add_fonts(void) {try{if(ImGui::GetCurrentContext())gyrolib_panel_detail::add_fonts();}catch(...){}}
 gl_panel* GL_CALL gl_panel_create(gl_context* c,const char* path) {try{
     if(!c)return nullptr;
     auto* p=new gl_panel{c};
@@ -171,6 +184,7 @@ int32_t GL_CALL gl_panel_last_result(const gl_panel* p){return p?p->result:GL_IN
 void GL_CALL gl_panel_draw(gl_panel* p,float width,float height,float dpi) try {
     if(!p||!gl_panel_open(p->context)||!ImGui::GetCurrentContext())return;
     auto* c=p->context;
+    const ReadableTexts readable(c);
     uint32_t opening_context{};const auto opening=gl_get_panel_opening(c,&opening_context);
     if(opening!=p->opening){
         p->opening=opening;p->selected_tab=uint64_t(opening_context)+1;p->select_tab=true;

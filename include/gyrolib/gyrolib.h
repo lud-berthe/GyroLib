@@ -513,6 +513,9 @@ GL_API int32_t GL_CALL gl_action(gl_context*,const char* id);
 GL_API void GL_CALL gl_reset_settings(gl_context*);
 GL_API int32_t GL_CALL gl_set_language(gl_context*,const char* language); /* en/fr/de/es/it/pt/ru/zh-CN */
 GL_API const char* GL_CALL gl_get_language(const gl_context*);
+/* Returns every library text in another language, for a frontend that cannot draw
+ * the selected one. NULL ends it. Never saved; gl_get_language is unaffected. */
+GL_API int32_t GL_CALL gl_set_text_language(gl_context*,const char* language);
 GL_API const char* GL_CALL gl_text(const gl_context*,const char* key); /* static lifetime */
 /* Optional panel shortcut: 1..24 means F1..F24; 0 disables keyboard opening.
  * Default 10. Persisted as ui.menu_key=F10 (empty value for 0). Resetting gyro

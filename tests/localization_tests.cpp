@@ -40,6 +40,11 @@ int main() {
             ok=false;
         }
     }
+    // A text override changes the texts, never the selected language.
+    const auto text=[&](const char* expected){return std::strcmp(gl_text(context,"GyroEnabled"),expected)==0;};
+    ok&=gl_set_language(context,"ru")==GL_OK&&gl_set_text_language(context,"en")==GL_OK&&text("GYROSCOPE")&&
+        std::strcmp(gl_get_language(context),"ru")==0&&gl_set_text_language(context,"xx")==GL_INVALID&&text("GYROSCOPE")&&
+        gl_set_language(context,"de")==GL_OK&&text("GYROSCOPE")&&gl_set_text_language(context,nullptr)==GL_OK&&text("GYROSKOP");
     gl_destroy(context);
     return ok?0:1;
 }

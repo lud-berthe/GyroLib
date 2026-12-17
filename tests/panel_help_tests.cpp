@@ -11,7 +11,49 @@
 #include <imgui_impl_sdlrenderer3.h>
 #include "../src/detail/panel_help.hpp"
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
 #include <cstring>
+// Cyrillic and Chinese come from optional system fonts: a machine without them
+// skips that language, but one that has the first choice must be able to draw it.
+static bool language_available(const char* language,bool& ok){
+    const bool russian=!std::strcmp(language,"ru");if(!russian&&std::strcmp(language,"zh-CN"))return true;
+    auto* imgui=ImGui::CreateContext();ImGui::SetCurrentContext(imgui);gl_panel_add_fonts();
+    const bool available=ImGui::GetIO().Fonts->Fonts[0]->IsGlyphInFont(ImWchar(russian?0x0420:0x4e2d));ImGui::DestroyContext(imgui);
+    if(available)return true;
+    const char* windows=std::getenv("WINDIR");
+    if(windows&&std::filesystem::exists(std::filesystem::path(windows)/"Fonts"/(russian?"consola.ttf":"msyh.ttc")))ok=false;
+    std::printf("%s: no system font for %s\n",ok?"Skipped":"FAILED",language);return false;
+}
+// With a Latin-only host font the panel is drawn in English and the selected
+// language stays saved.
+static bool english_fallback(){
+    auto* window=SDL_CreateWindow("GyroLib font fallback",1024,720,SDL_WINDOW_HIDDEN);
+    auto* renderer=window?SDL_CreateRenderer(window,nullptr):nullptr;if(!renderer)return false;
+    bool ok=true;
+    for(const char* language:{"ru","zh-CN"}){
+        gyrolib::Context context;auto* c=context.get();gl_set_language(c,language);gl_set_panel_open(c,1);
+        const gl_gameplay_context view{1,"Camera","",0};gl_register_gameplay_context(c,&view);
+        gl_endpoint endpoint{};endpoint.id=endpoint.physical_id=1;endpoint.source=GL_SOURCE_SDL;endpoint.connected=1;
+        std::strcpy(endpoint.name,"Controller (synthetic)");gl_register_endpoint(c,&endpoint);gl_select_device(c,1);
+        const auto label=[&]{gl_setting_info info{};gl_menu_tab_setting_at(c,2,0,&info);return std::string(info.label);};
+        const auto translated=label();
+        auto* panel=gl_panel_create(c,nullptr);ImGui::CreateContext();auto& io=ImGui::GetIO();io.IniFilename=nullptr;
+        io.Fonts->AddFontDefaultVector();io.DisplaySize=ImVec2(1024,720);io.DeltaTime=1.f/60;ImGui_ImplSDLRenderer3_Init(renderer);
+        for(int frame=0;frame<3;++frame){
+            ImGui_ImplSDLRenderer3_NewFrame();ImGui::NewFrame();ImGui::LogToBuffer();gl_panel_draw(panel,1024,720,1);
+            const std::string drawn=GImGui->LogBuffer.c_str();ImGui::LogFinish();ImGui::Render();
+            if(frame<2)continue;
+            for(const char* text=drawn.c_str();*text;){unsigned cp=0;text+=ImTextCharFromUtf8(&cp,text,nullptr);
+                if(cp>=32&&!io.Fonts->Fonts[0]->IsGlyphInFont(ImWchar(cp))){std::printf("Fallback drew U+%04X\n",cp);ok=false;}}
+            ok&=drawn.find("SENSITIVITY X")!=std::string::npos&&drawn.find(language)!=std::string::npos;
+        }
+        ok&=!std::strcmp(gl_get_language(c),language)&&label()==translated&&translated.find("SENSITIVITY")==std::string::npos;
+        if(!ok)std::printf("English fallback failed for %s\n",language);
+        ImGui_ImplSDLRenderer3_Shutdown();ImGui::DestroyContext();gl_panel_destroy(panel);
+    }
+    SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);return ok;
+}
 int main(int argc,char** argv){
 #ifdef GL_BUNDLED_RUNTIME
     if(gl_runtime_prepare()!=GL_OK){std::fprintf(stderr,"Test runtime: %s\n",gl_runtime_error());return 1;}
@@ -19,8 +61,9 @@ int main(int argc,char** argv){
     SDL_SetMainReady();
     const bool capture=argc>1&&std::strcmp(argv[1],"--capture")==0;
     if(!SDL_Init(SDL_INIT_VIDEO))return 1;
-    bool ok=true;
+    bool ok=english_fallback();
     for(int size=0;size<2;++size)for(const char* language:{"en","fr","de","es","it","pt","ru","zh-CN"}){
+        if(!language_available(language,ok))continue;
         const int width=size?3840:1024,height=size?2160:720;const float scale=size?2.f:1.f;
         auto* window=SDL_CreateWindow("GyroLib help regression",width,height,SDL_WINDOW_HIDDEN);
         auto* renderer=window?SDL_CreateRenderer(window,nullptr):nullptr;if(!renderer)return 2;

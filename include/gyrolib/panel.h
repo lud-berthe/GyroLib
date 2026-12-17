@@ -11,7 +11,8 @@ typedef struct gl_panel gl_panel;
 /* Adds the panel's font to the current ImGui context: the embedded scalable font,
  * plus the Windows fonts with the Cyrillic and Chinese glyphs it lacks. Call it
  * once, before adding other fonts. Optional: with a font of your own, the panel
- * only offers the languages that font can draw. */
+ * only offers the languages that font can draw, and is drawn in English while
+ * the selected language is not one of them. */
 void GL_CALL gl_panel_add_fonts(void);
 gl_panel* GL_CALL gl_panel_create(gl_context*,const char* utf8_settings_path);
 void GL_CALL gl_panel_destroy(gl_panel*);

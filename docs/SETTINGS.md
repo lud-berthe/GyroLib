@@ -175,7 +175,10 @@ future migration policy.
 ## Localization
 
 Library text is supplied in English, French, German, Spanish, Italian, Portuguese,
-Russian and Simplified Chinese (`ru`, `zh-CN`); English is the fallback. The mod owns its view names/descriptions:
+Russian and Simplified Chinese (`ru`, `zh-CN`); English is the fallback. A saved
+language this release does not know leaves the current one; the other settings still load.
+`gl_set_text_language` shows the texts in another language, unsaved, for a menu whose
+font lacks the selected one. The mod owns its view names/descriptions:
 read `gl_get_language` and re-register translated strings under the same view IDs.
 Controller labels come from acquisition metadata; see [input labels](INPUT.md#button-and-trigger-names).
 
