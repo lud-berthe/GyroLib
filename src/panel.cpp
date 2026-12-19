@@ -50,6 +50,50 @@ static uint32_t control_group(const char* key,double value){
     if(!std::strcmp(key,"camera.recenter_button")&&value>0)return GL_ADVANCED_RECENTER;
     return GL_ADVANCED_NONE;
 }
+// The Buttons list: any number of buttons, any held one controls the gyro. The first chosen button stays in
+// activation.button (long-press blocking and hosts that read one binding); the others are activation.extra_buttons.
+static void draw_activation_buttons(gl_panel* p,const gl_setting_info& button,const gl_setting_info& extra){
+    gl_context* c=p->context;
+    const auto primary=static_cast<uint32_t>(button.value);
+    uint32_t chosen=static_cast<uint32_t>(extra.value);
+    if(primary>=1&&primary<=32)chosen|=1u<<(primary-1);
+    // A legacy "either" pair (GL_BUTTON_*_EITHER, odd IDs 33..39) is those two buttons; a "both" pair stays shown by
+    // its own label until the list is edited.
+    constexpr uint32_t pairs[]={(1u<<9)|(1u<<10),(1u<<7)|(1u<<8),(1u<<16)|(1u<<17),(1u<<18)|(1u<<19)};
+    if(primary>32&&primary<=40&&primary%2)chosen|=pairs[(primary-33)/2];
+    std::string preview;bool any_chosen=false;
+    if(primary>32&&primary<=40&&!(primary%2)){gl_choice legacy{};if(gl_choice_at(c,button.id,primary,&legacy)==GL_OK)preview=legacy.label;}
+    for(uint32_t n=1;n<=32;++n){
+        if(!(chosen&(1u<<(n-1))))continue;
+        any_chosen=true;gl_choice choice{};
+        // Disconnected (the row unavailable): name the saved buttons anyway, as the single-choice lists do.
+        if(gl_choice_at(c,button.id,n,&choice)!=GL_OK||(button.available&&!choice.available))continue;
+        if(!preview.empty())preview+=gl_text(c,"button.or");
+        preview+=choice.label;
+    }
+    if(preview.empty())preview=any_chosen&&button.available?gl_text(c,"unavailable"):gl_text(c,"off");
+    if(!ImGui::BeginCombo("##value",preview.c_str()))return;
+    uint32_t next=chosen;bool edited=false;
+    if(ImGui::Selectable(gl_text(c,"off"),chosen==0&&primary<=32)){next=0;edited=true;}
+    help(gl_choice_description(c,button.id,0));
+    for(uint32_t n=1;n<=32;++n){
+        gl_choice choice{};if(gl_choice_at(c,button.id,n,&choice)!=GL_OK||!choice.available)continue;
+        const uint32_t bit=1u<<(n-1);
+        ImGui::PushID(static_cast<int>(n));
+        if(ImGui::Selectable(choice.label,(chosen&bit)!=0,ImGuiSelectableFlags_NoAutoClosePopups)){next=chosen^bit;edited=true;}
+        help(gl_choice_description(c,button.id,n));
+        ImGui::PopID();
+    }
+    ImGui::EndCombo();
+    if(!edited)return;
+    // Keep the current first button while it is still chosen, so ticking another one changes only the extras.
+    uint32_t first=primary>=1&&primary<=32&&(next&(1u<<(primary-1)))?primary:0;
+    for(uint32_t n=1;n<=32&&!first;++n)if(next&(1u<<(n-1)))first=n;
+    const uint32_t rest=first?next&~(1u<<(first-1)):0;
+    int32_t result=panel_setting(p,button.id,first);
+    const int32_t second=panel_setting(p,extra.id,rest);
+    p->result=result!=GL_OK?result:second;
+}
 static void draw_action(gl_panel* p,const gl_setting_info& action,float width=0,bool secondary=false){
     ImGui::PushID(action.id);ImGui::BeginDisabled(!action.available);
     if(secondary){ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(0,0,0,0));ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize,1.f);}
@@ -306,7 +350,7 @@ void GL_CALL gl_panel_draw(gl_panel* p,float width,float height,float dpi) try {
             gyro_profile_widgets::parent_selector(c,tab.context_id,[&](uint32_t view,uint32_t parent){p->result=panel_command(p,{gyrolib_panel_detail::Parent,nullptr,0,view,parent});});
         ImGui::Separator();
             const auto total=gl_menu_tab_setting_count(c,tab.id);
-            gl_setting_info threshold{},trigger_threshold{},invert_x{},invert_y{},invert_roll{},block_long_press{};
+            gl_setting_info threshold{},trigger_threshold{},invert_x{},invert_y{},invert_roll{},block_long_press{},extra_buttons{};
             for(uint32_t n=0;n<total;++n){gl_setting_info setting{};gl_menu_tab_setting_at(c,tab.id,n,&setting);
                 const auto* key=base_key(setting.id);
                 if(std::strcmp(key,"activation.stick_threshold")==0)threshold=setting;
@@ -314,7 +358,8 @@ void GL_CALL gl_panel_draw(gl_panel* p,float width,float height,float dpi) try {
                 if(std::strcmp(key,"gyro.invert_x")==0)invert_x=setting;
                 if(std::strcmp(key,"gyro.invert_y")==0)invert_y=setting;
                 if(std::strcmp(key,"gyro.invert_roll")==0)invert_roll=setting;
-                if(std::strcmp(key,"activation.block_long_press")==0)block_long_press=setting;}
+                if(std::strcmp(key,"activation.block_long_press")==0)block_long_press=setting;
+                if(std::strcmp(key,"activation.extra_buttons")==0)extra_buttons=setting;}
             std::vector<ImVec2> child_labels,activator_labels;
             float label_bottom=0,parent_stem=0,activator_top=0,activator_stem=0;
             bool activator_heading=false;
@@ -376,23 +421,26 @@ void GL_CALL gl_panel_draw(gl_panel* p,float width,float height,float dpi) try {
                                 ImGui::GetStyle().ItemInnerSpacing.x+ImGui::GetStyle().ItemSpacing.x+marker_width(block_long_press.id);
                             ImGui::SetNextItemWidth(std::max(50*scale,ImGui::GetContentRegionAvail().x-reserved-15*scale-marker_width(info.id)));
                         }
-                        const char* preview=gl_text(c,"unavailable");
-                        // Stable context IDs are values, never enumeration indexes.
-                        for(uint32_t n=0;n<gl_menu_choice_count(c,info.id);++n) {
-                            gl_choice choice{};gl_choice_at(c,info.id,n,&choice);
-                            // Derived Custom and legacy bindings remain readable
-                            // as current values, without becoming selectable presets.
-                            if(choice.value==info.value){preview=!info.available||choice.available||
-                                (std::strcmp(key,"activation.button")==0&&choice.value>32)||
-                                (std::strcmp(key,"gyro.acceleration")==0&&choice.value==4)?choice.label:gl_text(c,"unavailable");break;}
-                        }
-                        if(ImGui::BeginCombo("##value",preview)) {
-                            for(uint32_t n=0;n<gl_menu_choice_count(c,info.id);++n){gl_choice option{};gl_choice_at(c,info.id,n,&option);if(!option.available)continue;
-                                ImGui::PushID(static_cast<int>(n));
-                                if(ImGui::Selectable(option.label,option.value==info.value))p->result=panel_setting(p,info.id,option.value);
-                                help(gl_choice_description(c,info.id,option.value));
-                                ImGui::PopID();
-                            }ImGui::EndCombo();
+                        if(std::strcmp(key,"activation.button")==0&&extra_buttons.id)draw_activation_buttons(p,info,extra_buttons);
+                        else {
+                            const char* preview=gl_text(c,"unavailable");
+                            // Stable context IDs are values, never enumeration indexes.
+                            for(uint32_t n=0;n<gl_menu_choice_count(c,info.id);++n) {
+                                gl_choice choice{};gl_choice_at(c,info.id,n,&choice);
+                                // Derived Custom and legacy bindings remain readable
+                                // as current values, without becoming selectable presets.
+                                if(choice.value==info.value){preview=!info.available||choice.available||
+                                    (std::strcmp(key,"activation.button")==0&&choice.value>32)||
+                                    (std::strcmp(key,"gyro.acceleration")==0&&choice.value==4)?choice.label:gl_text(c,"unavailable");break;}
+                            }
+                            if(ImGui::BeginCombo("##value",preview)) {
+                                for(uint32_t n=0;n<gl_menu_choice_count(c,info.id);++n){gl_choice option{};gl_choice_at(c,info.id,n,&option);if(!option.available)continue;
+                                    ImGui::PushID(static_cast<int>(n));
+                                    if(ImGui::Selectable(option.label,option.value==info.value))p->result=panel_setting(p,info.id,option.value);
+                                    help(gl_choice_description(c,info.id,option.value));
+                                    ImGui::PopID();
+                                }ImGui::EndCombo();
+                            }
                         }
                         mark(info.id,info.description);
                         if(inline_threshold){

@@ -152,7 +152,7 @@ uint32_t GL_CALL gl_setting_advanced_group(const char* id){
 uint32_t GL_CALL gl_setting_is_advanced(const char* id){return gl_setting_advanced_group(id)!=GL_ADVANCED_NONE;}
 uint32_t GL_CALL gl_setting_is_activator(const char* id){
     const int field=resolved_field(id);
-    return (field>=Button&&field<=BlockLongPress)||field==Trigger||field==TriggerThreshold;
+    return (field>=Button&&field<=BlockLongPress)||field==Trigger||field==TriggerThreshold||field==ExtraButtons;
 }
 static constexpr uint32_t shared_menu_fields[]={AutoCal,UIScale,SettingCount,SettingCount+1,SettingCount+2,
     SettingCount+3,SettingCount+4,AutoCalActiveLimit,AutoCalActiveTime,AutoCalReferenceLimit};
@@ -272,6 +272,7 @@ int32_t GL_CALL gl_setting_at(const gl_context* c,uint32_t index,gl_setting_info
     if(index==TemporaryInvertAxes)out->visible=out->available=hold_disable&&v[HoldInvert]!=0;
     if(index==TrackballAxes||index==TrackballDecay)out->visible=out->available=hold_disable&&v[HoldTrackball]!=0;
     if(index==StickEffect)out->visible=out->available=0; // retired duplicate stick policy
+    if(index==ExtraButtons)out->visible=out->available=0; // edited inside the Buttons list (activation.button)
     const auto group=gl_setting_advanced_group(d.id);
     if((index==SmoothThreshold&&!v[Smoothing])||
        (group==GL_ADVANCED_ACCELERATION&&!v[Acceleration])||
@@ -288,7 +289,8 @@ int32_t GL_CALL gl_setting_at(const gl_context* c,uint32_t index,gl_setting_info
         const bool hold=v[Activation]==double(GL_HOLD)||v[Activation]==double(GL_HOLD_DISABLE);
         const auto button=static_cast<unsigned>(v[Button]);
         out->visible=camera_view&&hold&&caps.buttons&&(c->host_capabilities&GL_HOST_LONG_PRESS_BLOCKING);
-        out->available=out->visible&&button>=1&&button<=32&&(caps.buttons&(1u<<(button-1)));
+        out->available=out->visible&&((button>=1&&button<=32&&(caps.buttons&(1u<<(button-1))))||
+            (static_cast<uint32_t>(v[ExtraButtons])&caps.buttons)!=0);
     }
     if(index==UIScale)out->visible=out->available=0; // legacy saved value; panels always use automatic DPI/resolution scaling
     if(index==Enabled)out->visible=out->available=0; // compatibility alias; Activation owns Off

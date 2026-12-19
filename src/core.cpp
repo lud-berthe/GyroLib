@@ -529,7 +529,7 @@ int32_t GL_CALL gl_update(gl_context* c,uint64_t now,const gl_host_state* host,g
     auto& toggle=c->toggle; // one live toggle state shared by every view using Toggle
     auto& previous_activation=profile?c->gameplay_contexts.at(profile).activation_previous:c->activation_previous;
     unsigned button=static_cast<unsigned>(v[Button]);
-    bool held=button_matches(controls.buttons,button);
+    bool held=button_matches(controls.buttons,button)||(controls.buttons&static_cast<uint32_t>(v[ExtraButtons]))!=0;
     held|=side_held(controls.touchpads,static_cast<int>(v[Touchpad]));
     held|=side_held(controls.stick_touch,static_cast<int>(v[StickTouch]));
     held|=side_held(controls.grip_touch,static_cast<int>(v[GripTouch]));
@@ -735,7 +735,7 @@ int32_t GL_CALL gl_filter_event(gl_context* c,uint32_t key,uint32_t event,uint64
     // querying hardware freshness at the previous frame's timestamp here.
     const auto settings=c->effective_settings(profile);
     const bool hold=settings[Activation]==double(GL_HOLD)||settings[Activation]==double(GL_HOLD_DISABLE);
-    return c->long_press_blockers[key].event(event,now,eligible&&settings[Button]>0&&settings[BlockLongPress]&&hold&&safe&&
+    return c->long_press_blockers[key].event(event,now,eligible&&(settings[Button]>0||settings[ExtraButtons]>0)&&settings[BlockLongPress]&&hold&&safe&&
         (c->host_capabilities&GL_HOST_LONG_PRESS_BLOCKING),native_hold||c->host.suspend_long_press_blocking);
 }
 void GL_CALL gl_set_panel_open(gl_context* c,uint32_t open) {if(c){

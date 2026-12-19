@@ -60,7 +60,8 @@ it remains responsible for observing, rather than generating, game actions.
 ## Blocking long-press actions
 
 This optional filter separates a short game action from a held gyro activator.
-With a hold activation mode, an eligible individual button and
+With a hold activation mode, an eligible individual button (or extra buttons in
+`activation.extra_buttons`; pass `eligible` for each of them) and
 `activation.block_long_press=1`:
 
 - Gyro reacts to the physical press immediately.

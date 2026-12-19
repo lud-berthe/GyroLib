@@ -114,7 +114,8 @@ static void persistence(){
             const auto k=key(view,field);
             try{
                 if(action<7){
-                    double value=field.min+(next()%(1+unsigned(std::llround((field.max-field.min)/field.step))))*field.step;
+                    // 64-bit: a full 32-bit range (activation.extra_buttons) has 2^32 steps.
+                    double value=field.min+double(next()%(1+uint64_t(std::llround((field.max-field.min)/field.step))))*field.step;
                     value=std::clamp(value,field.min,field.max);
                     if(field.suffix=="gyro.activation"){const double choices[]={GL_ALWAYS,GL_HOLD,GL_TOGGLE,GL_HOLD_DISABLE,GL_GYRO_OFF};value=choices[next()%5];}
                     if(field.suffix=="flick.mode"){const double choices[]={GL_FLICK_OFF,GL_FLICK_ON,GL_FLICK_TOUCHPAD,GL_FLICK_BOTH};value=choices[next()%4];}

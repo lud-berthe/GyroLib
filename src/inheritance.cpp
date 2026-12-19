@@ -60,7 +60,7 @@ void gl_context::profiles_changed(const Profiles& previous){
             if(id==active_view){
                 if(auto* e=endpoint(active))e->motion.delivery.clear();
                 if(f==RecenterButton)recenter_primed=false;
-                if(f==Activation||(f>=Button&&f<=BlockLongPress)||f==Trigger||f==TriggerThreshold)reset_controls=true;
+                if(f==Activation||(f>=Button&&f<=BlockLongPress)||f==Trigger||f==TriggerThreshold||f==ExtraButtons)reset_controls=true;
             }
         }
     }
@@ -114,6 +114,8 @@ int32_t GL_CALL gl_setting_inherit(gl_context* c,const char* key)try{
     auto link=c->profile_links.find(view);if(link==c->profile_links.end())return GL_UNAVAILABLE;
     const auto before=c->profile_snapshot();auto& mask=link->second.overrides;mask.reset(field);
     if(field==Acceleration)for(int f=FastSensX;f<=FastSpeed;++f)mask.reset(f);
+    // The Buttons list edits both bindings together: they return to the parent together.
+    if(field==Button||field==ExtraButtons){mask.reset(Button);mask.reset(ExtraButtons);}
     if(field>=FastSensX&&field<=FastSpeed&&c->context_settings.at(view)[Acceleration]==4){
         bool any=false;for(int f=FastSensX;f<=FastSpeed;++f)any|=mask[f];if(!any)mask.reset(Acceleration);
     }
