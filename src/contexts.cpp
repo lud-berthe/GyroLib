@@ -46,6 +46,10 @@ Settings gl_context::device_settings(uint32_t id) const {
         return left&&right?value:left?double(pair[0]+1):right?double(pair[1]+1):0;
     };
     result[Button]=button(result[Button]);result[RecenterButton]=button(result[RecenterButton]);
+    // Extra buttons this device lacks, or that are its touch contacts, are left out here only (the saved mask stays).
+    uint32_t extra=static_cast<uint32_t>(result[ExtraButtons])&caps.buttons;
+    for(unsigned bit=0;bit<32;++bit)if((extra&(1u<<bit))&&button_contact(bit).family)extra&=~(1u<<bit);
+    result[ExtraButtons]=extra;
     // A contact alias belongs to this device only. Never rewrite the stored
     // binding: the same normalized button can be physical on the next device.
     const auto binding=static_cast<uint32_t>(result[Button]);

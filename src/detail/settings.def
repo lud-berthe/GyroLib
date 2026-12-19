@@ -66,3 +66,6 @@ GL_SETTING(GyroDeadzone,"gyro.speed_deadzone_dps","GyroDeadzone",GL_SETTING_NUMB
 GL_SETTING(DampingTrigger,"gyro.trigger_damping","DampingTrigger",GL_SETTING_ENUM,0,0,3,1,"")
 GL_SETTING(DampingMode,"gyro.trigger_damping_mode","DampingMode",GL_SETTING_ENUM,0,0,2,1,"")
 GL_SETTING(DampingAmount,"gyro.trigger_damping_percent","DampingAmount",GL_SETTING_NUMBER,50,0,100,5,"%")
+// More buttons that control the gyro like activation.button (any held one counts): a mask of SDL_GamepadButton bits,
+// 1 << ordinal. Hidden as a row: the panel edits it inside the Buttons list.
+GL_SETTING(ExtraButtons,"activation.extra_buttons","GyroExtraButtons",GL_SETTING_NUMBER,0,0,4294967295.,1,"")

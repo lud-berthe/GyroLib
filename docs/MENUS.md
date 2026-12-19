@@ -99,9 +99,16 @@ is visible only for Yaw + Roll. Stick/trigger thresholds fit beside their bindin
 Flick's expanded options begin with Spin Duration and show thresholds only for
 its selected input families.
 
+Buttons may hold several buttons: `activation.button` keeps one, and the hidden
+`activation.extra_buttons` row holds the others as a mask of `SDL_GamepadButton`
+bits (`1 << ordinal`); any held one counts. The supplied panel shows both as one
+multi-select Buttons list, keeping the first chosen button in `activation.button`.
+A native menu may offer only `activation.button`; inheriting either returns both
+to the parent.
+
 Place the Block long press checkbox (`activation.block_long_press`) beside
 Buttons. It is available only in camera views using a hold activation mode, with an eligible
-individual button and a wired `GL_HOST_LONG_PRESS_BLOCKING`. A native menu may use
+individual or extra button and a wired `GL_HOST_LONG_PRESS_BLOCKING`. A native menu may use
 a separate boolean row instead. [Input filtering](ADVANCED_MOTION.md#blocking-long-press-actions)
 defines the required action hook.
 

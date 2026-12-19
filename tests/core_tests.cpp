@@ -1191,9 +1191,79 @@ static void controller_display_reconnect(){
     list=gyrolib_panel_detail::panel_devices(c);CHECK(std::strcmp(list[0].name,steam.name)==0);
     CHECK(gl_disconnect_endpoint(c,steam.id)==GL_OK);CHECK(gyrolib_panel_detail::panel_devices(c).empty());
 }
+// activation.extra_buttons: more buttons beside activation.button, any held one counts, in every button mode.
+static void extra_buttons(){
+    constexpr uint32_t a=1u,rp1=1u<<16,lp1=1u<<17,lp2=1u<<19;
+    Fixture f;f.device();f.prime();
+    f.set("context.1.gyro.activation",GL_HOLD);f.set("context.1.activation.button",1);
+    f.set("context.1.activation.extra_buttons",double(lp1|lp2));
+    CHECK(!f.tick().gyro_active);
+    for(uint32_t held:{a,lp1,lp2,lp1|lp2}){f.controls.buttons=held;CHECK(f.tick().gyro_active);}
+    f.controls.buttons=rp1;CHECK(!f.tick().gyro_active);
+    // Extra buttons alone, without a first button.
+    f.set("context.1.activation.button",0);f.controls.buttons=lp2;CHECK(f.tick().gyro_active);
+    f.controls.buttons=a;CHECK(!f.tick().gyro_active);
+    // Hold to disable: any of them stops the gyro.
+    f.set("context.1.gyro.activation",GL_HOLD_DISABLE);f.set("context.1.activation.button",1);f.controls.buttons=0;
+    CHECK(f.tick().gyro_active);f.controls.buttons=lp1;CHECK(!f.tick().gyro_active);
+    f.controls.buttons=a;CHECK(!f.tick().gyro_active);f.controls.buttons=0;CHECK(f.tick().gyro_active);
+    // Toggle: each press of any of them flips the gyro; holding two counts as one press.
+    f.set("context.1.gyro.activation",GL_TOGGLE);f.controls.buttons=0;f.tick();
+    const auto active=[&]{return f.tick().gyro_active!=0;};const bool start=active();
+    f.controls.buttons=lp2;CHECK(active()!=start);f.controls.buttons=lp2|a;CHECK(active()!=start);
+    f.controls.buttons=0;CHECK(active()!=start);f.controls.buttons=a;CHECK(active()==start);
+    f.controls.buttons=0;f.tick();
+    // A hidden row: the Buttons list edits it. Still an activator, and inherited with activation.button.
+    CHECK(!metadata(f.c,"context.1.activation.extra_buttons").visible);
+    CHECK(gl_setting_is_activator("context.1.activation.extra_buttons"));
+    CHECK(gl_choice_count("context.1.activation.extra_buttons")==0);
+    CHECK(gl_setting_set(f.c,"context.1.activation.extra_buttons",-1)==GL_INVALID);
+    CHECK(gl_setting_set(f.c,"context.1.activation.extra_buttons",4294967296.)==GL_INVALID);
+    f.set("context.1.activation.extra_buttons",4294967295.);double value=0;
+    CHECK(gl_setting_get(f.c,"context.1.activation.extra_buttons",&value)==GL_OK);near(value,4294967295.);
+    // Buttons the device lacks are left out of the effective value only.
+    Fixture g;gl_endpoint e{};e.id=1;e.physical_id=7;e.source=GL_SOURCE_SDL;e.connected=1;e.caps={a|lp1,3,3,3,3,1,1};
+    std::strcpy(e.name,"Synthetic test controller");CHECK(gl_register_endpoint(g.c,&e)==GL_OK);g.prime();
+    g.set("context.1.gyro.activation",GL_HOLD);g.set("context.1.activation.extra_buttons",double(lp1|lp2));g.tick();
+    CHECK(gl_setting_get(g.c,"context.1.activation.extra_buttons",&value)==GL_OK);near(value,double(lp1|lp2));
+    CHECK(gl_setting_get_effective(g.c,"context.1.activation.extra_buttons",&value)==GL_OK);near(value,double(lp1));
+    g.controls.buttons=lp1;CHECK(g.tick().gyro_active);
+}
+static void extra_buttons_long_press(){
+    constexpr uint32_t lp1=1u<<17;
+    Fixture f;f.device();f.prime();CHECK(gl_set_host_capabilities(f.c,GL_HOST_LONG_PRESS_BLOCKING)==GL_OK);
+    f.set("context.1.gyro.activation",GL_HOLD_DISABLE);f.set("context.1.activation.button",0);
+    f.set("context.1.activation.block_long_press",1);f.tick();
+    CHECK(!metadata(f.c,"context.1.activation.block_long_press").available);
+    CHECK(gl_filter_event(f.c,17,GL_PRESS,f.now,1,0)==GL_FORWARD);
+    CHECK(gl_filter_event(f.c,17,GL_RELEASE,f.now+100,1,0)==GL_FORWARD);
+    f.set("context.1.activation.extra_buttons",double(lp1));f.tick();
+    CHECK(metadata(f.c,"context.1.activation.block_long_press").available);
+    const auto t=f.now;
+    CHECK(gl_filter_event(f.c,17,GL_PRESS,t,1,0)==GL_SUPPRESS);
+    CHECK(gl_filter_event(f.c,17,GL_RELEASE,t+100000000,1,0)==GL_EMIT_TAP);
+}
+static void extra_buttons_persistence(){
+    const char* path="gyrolib_extra_buttons.ini";
+    {std::ofstream file(path);file<<"schema=0.2.0\ncontext.10.activation.button=1\ncontext.10.activation.extra_buttons=655360\n";}
+    Fixture before(false);before.mode(10,"Aim");before.mode(20,"Explore");
+    CHECK(gl_load_settings(before.c,path)==GL_OK);
+    CHECK(gl_set_context_parent(before.c,20,10)==GL_OK);
+    before.set("context.20.activation.button",3);before.set("context.20.activation.extra_buttons",4294967295.);
+    CHECK(gl_save_settings(before.c,path)==GL_OK);
+    Fixture loaded(false);loaded.mode(10,"Aim");loaded.mode(20,"Explore");
+    CHECK(gl_load_settings(loaded.c,path)==GL_OK);double value=0;
+    auto get=[&](const char* id){CHECK(gl_setting_get(loaded.c,id,&value)==GL_OK);return value;};
+    near(get("context.10.activation.extra_buttons"),655360);near(get("context.20.activation.extra_buttons"),4294967295.);
+    near(get("context.20.activation.button"),3);
+    // Back to the parent: both bindings together.
+    CHECK(gl_setting_inherit(loaded.c,"context.20.activation.button")==GL_OK);
+    near(get("context.20.activation.button"),1);near(get("context.20.activation.extra_buttons"),655360);
+    std::filesystem::remove(path);
+}
 int main(){
     unsigned failures=0;
-    for(auto test:{controller_display_reconnect,gamepad_menu_shortcut,temporal,gains_and_spaces,activation,source_selection,calibration,noisy_calibration,manual_noisy_bias,flick,block_long_press,settings,gameplay_contexts,context_flick,steam_adapter,gyro_spaces,button_names,sensitivity_range,cursor_routing,profile_persistence,independent_profiles,no_hidden_profile,cursor_profile_metadata,activation_split,shared_toggle,automatic_persistence,motion_companions,automatic_motion_sensor,companion_activators,controller_takeover,touchpad_flick,choice_help,menu_camera_routing}){
+    for(auto test:{controller_display_reconnect,gamepad_menu_shortcut,temporal,gains_and_spaces,activation,source_selection,calibration,noisy_calibration,manual_noisy_bias,flick,block_long_press,settings,gameplay_contexts,context_flick,steam_adapter,gyro_spaces,button_names,sensitivity_range,cursor_routing,profile_persistence,independent_profiles,no_hidden_profile,cursor_profile_metadata,activation_split,shared_toggle,automatic_persistence,motion_companions,automatic_motion_sensor,companion_activators,controller_takeover,touchpad_flick,choice_help,menu_camera_routing,extra_buttons,extra_buttons_long_press,extra_buttons_persistence}){
         try{test();}catch(const std::exception& e){std::cerr<<e.what()<<'\n';++failures;}
     }
     if(failures)return 1;

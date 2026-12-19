@@ -318,8 +318,13 @@ static void all_menu_options(){
             !std::strcmp(s.id,"gyro.sensitivity_y")?"sensitivity_y":s.id;
         expected.insert(suffix.starts_with("calibration.")?suffix:"context.1."+suffix);
     }
-    for(const auto& id:expected)if(!exposed.count(id))throw std::runtime_error("Unreachable menu option: "+id);
-    CHECK(exposed.size()==expected.size());
+    // Edited inside another row's control: the supplied panel's Buttons list writes activation.extra_buttons.
+    const std::map<std::string,std::string> composite={{"context.1.activation.extra_buttons","context.1.activation.button"}};
+    for(const auto& id:expected){
+        const auto owner=composite.find(id);
+        if(!exposed.count(owner==composite.end()?id:owner->second))throw std::runtime_error("Unreachable menu option: "+id);
+    }
+    CHECK(exposed.size()+composite.size()==expected.size());
     // All languages must supply both a label and help for each reachable option
     // and each selectable choice. Derived/retired choices stay nonselectable.
     for(const char* language:{"en","fr","de","es","it","pt","ru","zh-CN"}){
